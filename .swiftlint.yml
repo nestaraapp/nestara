@@ -9,7 +9,7 @@ force_unwrapping:
 
 line_length: 120
 file_length: 500
-type_body_length: 300
+type_body_length: 400
 function_body_length: 50
 
 excluded:

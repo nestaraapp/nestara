@@ -13,11 +13,11 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if let user = auth.currentUser {
+            if auth.currentUser != nil {
                 if !family.isReady {
                     Color.brandCream.ignoresSafeArea()
-                } else if let currentFamily = family.currentFamily {
-                    MainTabPlaceholder(user: user, family: currentFamily)
+                } else if family.currentFamily != nil {
+                    MainTabView()
                 } else {
                     OnboardingView()
                 }

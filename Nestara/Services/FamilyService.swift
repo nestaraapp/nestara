@@ -261,6 +261,87 @@ final class FamilyService {
         return String(stripped[..<mid]) + "-" + String(stripped[mid...])
     }
 
+    // MARK: - Member updates
+
+    func updateMemberColor(memberId: String, to color: String) async throws {
+        guard let familyId = currentFamily?.id else { throw FamilyFlowError.generic }
+        let collision = members.contains { $0.id != memberId && $0.color == color }
+        guard !collision else { throw FamilyFlowError.colorTaken }
+
+        do {
+            isLoading = true
+            errorMessage = nil
+            let memberRef = Firestore.firestore()
+                .collection("families")
+                .document(familyId)
+                .collection("members")
+                .document(memberId)
+            try await memberRef.updateData(["color": color])
+            isLoading = false
+        } catch {
+            isLoading = false
+            let mapped = mapError(error)
+            errorMessage = mapped.localizedDescription
+            throw mapped
+        }
+    }
+
+    func updateMemberRole(memberId: String, to role: Member.Role) async throws {
+        guard let familyId = currentFamily?.id else { throw FamilyFlowError.generic }
+        guard let target = members.first(where: { $0.id == memberId }) else {
+            throw FamilyFlowError.generic
+        }
+        if target.role == .parent && role != .parent {
+            let otherParents = members.filter { $0.id != memberId && $0.role == .parent }
+            if otherParents.isEmpty { throw FamilyFlowError.lastParent }
+        }
+
+        do {
+            isLoading = true
+            errorMessage = nil
+            let memberRef = Firestore.firestore()
+                .collection("families")
+                .document(familyId)
+                .collection("members")
+                .document(memberId)
+            try await memberRef.updateData(["role": role.rawValue])
+            isLoading = false
+        } catch {
+            isLoading = false
+            let mapped = mapError(error)
+            errorMessage = mapped.localizedDescription
+            throw mapped
+        }
+    }
+
+    func updateMemberName(memberId: String, to name: String) async throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw FamilyFlowError.generic }
+        guard let familyId = currentFamily?.id else { throw FamilyFlowError.generic }
+
+        do {
+            isLoading = true
+            errorMessage = nil
+            let memberRef = Firestore.firestore()
+                .collection("families")
+                .document(familyId)
+                .collection("members")
+                .document(memberId)
+            try await memberRef.updateData(["displayName": trimmed])
+            isLoading = false
+        } catch {
+            isLoading = false
+            let mapped = mapError(error)
+            errorMessage = mapped.localizedDescription
+            throw mapped
+        }
+    }
+
+    func assignNextAvailableColor() -> String {
+        let taken = Set(members.compactMap { $0.color })
+        return nextAvailableColor(taken: taken)
+    }
+
     // MARK: - Color assignment
 
     private func nextAvailableColor(taken: Set<String>) -> String {
@@ -298,6 +379,8 @@ enum FamilyFlowError: LocalizedError {
     case network
     case codeNotFound
     case alreadyMember
+    case colorTaken
+    case lastParent
     case generic
 
     var errorDescription: String? {
@@ -308,6 +391,10 @@ enum FamilyFlowError: LocalizedError {
             return "That invite code didn't match a circle. Try checking it once more."
         case .alreadyMember:
             return "Looks like you're already part of this circle."
+        case .colorTaken:
+            return "Another member already has that color. Pick a different one."
+        case .lastParent:
+            return "Every circle needs at least one parent. Promote someone first, then try again."
         case .generic:
             return "Something didn't quite work. Give it another try in a moment."
         }
