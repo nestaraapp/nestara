@@ -8,6 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		3CD9AB642FA9AFF800EE377C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3CD9AB632FA9AFF800EE377C /* GoogleService-Info.plist */; };
+		3CFB000000000000000000B1 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A1 /* FirebaseAuth */; };
+		3CFB000000000000000000B2 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A2 /* FirebaseFirestore */; };
+		3CFB000000000000000000B3 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A3 /* FirebaseStorage */; };
+		3CFB000000000000000000B4 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A4 /* FirebaseFunctions */; };
+		3CFB000000000000000000B5 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A5 /* FirebaseMessaging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,6 +44,20 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Models/.gitkeep,
+				Services/.gitkeep,
+				ViewModels/.gitkeep,
+				Views/Auth/.gitkeep,
+				Views/Onboarding/.gitkeep,
+				Views/Home/.gitkeep,
+				Views/Days/.gitkeep,
+				Views/Tasks/.gitkeep,
+				Views/Lists/.gitkeep,
+				Views/Shop/.gitkeep,
+				Views/Recognition/.gitkeep,
+				Views/Circle/.gitkeep,
+				Views/Components/.gitkeep,
+				Resources/Fonts/.gitkeep,
 			);
 			target = 3CD9AB352FA9AE8700EE377C /* Nestara */;
 		};
@@ -70,6 +89,11 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3CFB000000000000000000B1 /* FirebaseAuth in Frameworks */,
+				3CFB000000000000000000B2 /* FirebaseFirestore in Frameworks */,
+				3CFB000000000000000000B3 /* FirebaseStorage in Frameworks */,
+				3CFB000000000000000000B4 /* FirebaseFunctions in Frameworks */,
+				3CFB000000000000000000B5 /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -118,6 +142,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 3CD9AB572FA9AE8900EE377C /* Build configuration list for PBXNativeTarget "Nestara" */;
 			buildPhases = (
+				3CFB000000000000000000C1 /* SwiftLint */,
 				3CD9AB322FA9AE8700EE377C /* Sources */,
 				3CD9AB332FA9AE8700EE377C /* Frameworks */,
 				3CD9AB342FA9AE8700EE377C /* Resources */,
@@ -131,6 +156,11 @@
 			);
 			name = Nestara;
 			packageProductDependencies = (
+				3CFB000000000000000000A1 /* FirebaseAuth */,
+				3CFB000000000000000000A2 /* FirebaseFirestore */,
+				3CFB000000000000000000A3 /* FirebaseStorage */,
+				3CFB000000000000000000A4 /* FirebaseFunctions */,
+				3CFB000000000000000000A5 /* FirebaseMessaging */,
 			);
 			productName = Nestara;
 			productReference = 3CD9AB362FA9AE8700EE377C /* Nestara.app */;
@@ -214,6 +244,9 @@
 			);
 			mainGroup = 3CD9AB2D2FA9AE8700EE377C;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3CD9AB372FA9AE8700EE377C /* Products */;
 			projectDirPath = "";
@@ -250,6 +283,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		3CFB000000000000000000C1 /* SwiftLint */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = SwiftLint;
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cd \"${SRCROOT}\"\nif which swiftlint > /dev/null; then swiftlint; else echo \"SwiftLint not installed\"; fi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		3CD9AB322FA9AE8700EE377C /* Sources */ = {
@@ -327,7 +382,7 @@
 				DEVELOPMENT_TEAM = TSW69BY5PY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -391,7 +446,7 @@
 				DEVELOPMENT_TEAM = TSW69BY5PY;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -606,6 +661,45 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3CFB000000000000000000A1 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		3CFB000000000000000000A2 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		3CFB000000000000000000A3 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
+		3CFB000000000000000000A4 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
+		};
+		3CFB000000000000000000A5 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3CFB000000000000000000A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 3CD9AB2E2FA9AE8700EE377C /* Project object */;
 }

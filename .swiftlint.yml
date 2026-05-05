@@ -1,0 +1,20 @@
+disabled_rules:
+  - trailing_whitespace
+
+opt_in_rules:
+  - force_unwrapping
+
+force_unwrapping:
+  severity: warning
+
+line_length: 120
+file_length: 500
+type_body_length: 300
+function_body_length: 50
+
+excluded:
+  - Pods
+  - .build
+  - DerivedData
+  - NestaraTests
+  - NestaraUITests
