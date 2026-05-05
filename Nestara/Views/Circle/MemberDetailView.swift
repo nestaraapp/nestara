@@ -42,6 +42,7 @@ struct MemberDetailView: View {
                         VStack(spacing: 14) {
                             colorRow(for: member)
                             roleRow(for: member)
+                            if isSelf { calendarsRow }
                         }
                     }
                     .padding(.horizontal, 24)
@@ -95,6 +96,39 @@ struct MemberDetailView: View {
             actionTitle: canChangeColor ? "Change" : nil,
             action: { showColorPicker = true }
         )
+    }
+
+    private var calendarsRow: some View {
+        NavigationLink {
+            MemberCalendarsView()
+        } label: {
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Calendars")
+                        .font(.fraunces(17, weight: .light))
+                        .foregroundStyle(Color.brandNavy)
+                    Text("Mirror Apple and Google calendars here.")
+                        .font(.dmSans(13))
+                        .foregroundStyle(Color.slate)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.slateSoft)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.surfacePaper)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.lineSoft, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private func roleRow(for member: Member) -> some View {

@@ -34,30 +34,23 @@ struct EventEditView: View {
     @State private var errorText: String?
     @State private var hydrated: Bool = false
 
+    private var lockedSource: String? {
+        guard case let .edit(event) = mode else { return nil }
+        switch event.source {
+        case .manual: return nil
+        case .appleCalendar: return "Apple Calendar"
+        case .googleCalendar: return "Google Calendar"
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.brandCream.ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        titleField
-                        descriptionField
-                        Toggle("All day", isOn: $isAllDay)
-                            .tint(Color.brandSage)
-                            .font(.dmSans(13, weight: .medium))
-                            .foregroundStyle(Color.brandNavy)
-                        timeFields
-                        typePicker
-                        assigneeBlock
-                        recurrenceBlock
-                        if let errorText {
-                            Text(errorText)
-                                .font(.dmSans(12))
-                                .foregroundStyle(Color.brandNavy)
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 20)
+                if let lockedSource {
+                    lockedView(source: lockedSource)
+                } else {
+                    formScroll
                 }
             }
             .navigationTitle(navTitle)
@@ -68,16 +61,60 @@ struct EventEditView: View {
                         .foregroundStyle(Color.slate)
                         .font(.dmSans(13))
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Saving…" : "Save") {
-                        Task { await save() }
+                if lockedSource == nil {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(saving ? "Saving…" : "Save") {
+                            Task { await save() }
+                        }
+                        .disabled(saving || trimmedTitle.isEmpty)
+                        .foregroundStyle(Color.brandNavy)
+                        .font(.dmSans(13, weight: .medium))
                     }
-                    .disabled(saving || trimmedTitle.isEmpty)
-                    .foregroundStyle(Color.brandNavy)
-                    .font(.dmSans(13, weight: .medium))
                 }
             }
             .onAppear { hydrate() }
+        }
+    }
+
+    private func lockedView(source: String) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: "calendar.badge.clock")
+                .font(.system(size: 28, weight: .light))
+                .foregroundStyle(Color.brandGold)
+            Text("This event is from \(source).")
+                .font(.fraunces(20, weight: .light))
+                .foregroundStyle(Color.brandNavy)
+                .multilineTextAlignment(.center)
+            Text("Make changes there and Nestara will pick them up on the next sync.")
+                .font(.fraunces(13, weight: .light).italic())
+                .foregroundStyle(Color.slate)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var formScroll: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                titleField
+                descriptionField
+                Toggle("All day", isOn: $isAllDay)
+                    .tint(Color.brandSage)
+                    .font(.dmSans(13, weight: .medium))
+                    .foregroundStyle(Color.brandNavy)
+                timeFields
+                typePicker
+                assigneeBlock
+                recurrenceBlock
+                if let errorText {
+                    Text(errorText)
+                        .font(.dmSans(12))
+                        .foregroundStyle(Color.brandNavy)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
         }
     }
 

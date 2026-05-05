@@ -51,9 +51,16 @@ struct DayView: View {
                 .frame(width: 3)
                 .frame(maxHeight: .infinity)
             VStack(alignment: .leading, spacing: 4) {
-                Text(event.title)
-                    .font(.dmSans(13.5, weight: .medium))
-                    .foregroundStyle(Color.brandNavy)
+                HStack(spacing: 6) {
+                    Text(event.title)
+                        .font(.dmSans(13.5, weight: .medium))
+                        .foregroundStyle(Color.brandNavy)
+                    if event.source != .manual {
+                        Image(systemName: "calendar.badge.clock")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color.slate)
+                    }
+                }
                 Text(subline(event))
                     .font(.dmSans(11))
                     .foregroundStyle(Color.slate)

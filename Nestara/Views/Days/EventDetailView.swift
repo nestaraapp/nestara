@@ -12,10 +12,19 @@ struct EventDetailView: View {
     @State private var deleting = false
 
     private var canModify: Bool {
+        if event.source != .manual { return false }
         guard let uid = auth.currentUser?.id else { return false }
         if event.createdBy == uid { return true }
         guard let role = family.members.first(where: { $0.id == uid })?.role else { return false }
         return PermissionGate.can(.editAnyEvent, as: role)
+    }
+
+    private var sourceBadge: String? {
+        switch event.source {
+        case .manual: return nil
+        case .appleCalendar: return "From Apple Calendar"
+        case .googleCalendar: return "From Google Calendar"
+        }
     }
 
     var body: some View {
@@ -25,6 +34,7 @@ struct EventDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         header
+                        if let sourceBadge { sourceBanner(sourceBadge) }
                         timeBlock
                         if let desc = event.description, !desc.isEmpty {
                             descBlock(desc)
@@ -162,6 +172,23 @@ struct EventDetailView: View {
             .disabled(deleting)
         }
         .padding(.top, 8)
+    }
+
+    private func sourceBanner(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "calendar.badge.clock")
+                .font(.system(size: 12))
+                .foregroundStyle(Color.slate)
+            Text(text + " — read only")
+                .font(.fraunces(13, weight: .light).italic())
+                .foregroundStyle(Color.slate)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.surfaceCreamSoft)
+        )
     }
 
     private func sectionLabel(_ text: String) -> some View {
