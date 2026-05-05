@@ -45,19 +45,19 @@
 			membershipExceptions = (
 				Info.plist,
 				Models/.gitkeep,
+				Resources/Fonts/.gitkeep,
 				Services/.gitkeep,
 				ViewModels/.gitkeep,
 				Views/Auth/.gitkeep,
-				Views/Onboarding/.gitkeep,
-				Views/Home/.gitkeep,
-				Views/Days/.gitkeep,
-				Views/Tasks/.gitkeep,
-				Views/Lists/.gitkeep,
-				Views/Shop/.gitkeep,
-				Views/Recognition/.gitkeep,
 				Views/Circle/.gitkeep,
 				Views/Components/.gitkeep,
-				Resources/Fonts/.gitkeep,
+				Views/Days/.gitkeep,
+				Views/Home/.gitkeep,
+				Views/Lists/.gitkeep,
+				Views/Onboarding/.gitkeep,
+				Views/Recognition/.gitkeep,
+				Views/Shop/.gitkeep,
+				Views/Tasks/.gitkeep,
 			);
 			target = 3CD9AB352FA9AE8700EE377C /* Nestara */;
 		};

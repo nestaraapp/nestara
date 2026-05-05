@@ -3,6 +3,7 @@ import SwiftUI
 // Temporary placeholder — replaced by the real MainTabView in Step 6.
 struct MainTabPlaceholder: View {
     let user: User
+    let family: Family
     @State private var auth = AuthService.shared
 
     var body: some View {
@@ -10,12 +11,28 @@ struct MainTabPlaceholder: View {
             Color.brandCream.ignoresSafeArea()
 
             VStack(spacing: 28) {
-                Text("Welcome,")
-                    .font(.fraunces(18, weight: .light).italic())
-                    .foregroundStyle(Color.slate)
-                Text(user.displayName ?? user.email ?? "friend")
-                    .font(.fraunces(32, weight: .light))
-                    .foregroundStyle(Color.brandNavy)
+                Spacer()
+
+                VStack(spacing: 14) {
+                    Text("Welcome to")
+                        .font(.fraunces(18, weight: .light).italic())
+                        .foregroundStyle(Color.slate)
+                    Text(family.name + ".")
+                        .font(.fraunces(34, weight: .light))
+                        .foregroundStyle(Color.brandNavy)
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(spacing: 10) {
+                    Text("INVITE CODE")
+                        .font(.dmSans(11, weight: .medium))
+                        .tracking(2)
+                        .foregroundStyle(Color.brandGold)
+                    InviteCodePill(code: family.inviteCode)
+                }
+                .padding(.top, 8)
+
+                Spacer()
 
                 Button {
                     do {
@@ -35,8 +52,9 @@ struct MainTabPlaceholder: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 12)
+                .padding(.bottom, 40)
             }
+            .padding(.horizontal, 28)
         }
     }
 }
