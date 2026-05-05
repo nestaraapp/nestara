@@ -71,6 +71,40 @@ service cloud.firestore {
           isFamilyParent(familyId)
         );
       }
+
+      // ---------- /families/{id}/chores ----------
+
+      match /chores/{choreId} {
+        // Read: family members only.
+        allow read: if isFamilyMember(familyId);
+
+        // Write: parents only.
+        allow create, update, delete: if isFamilyParent(familyId);
+
+        // ---------- /families/{id}/chores/{cid}/completions ----------
+
+        match /completions/{completionId} {
+          allow read: if isFamilyMember(familyId);
+
+          // Assignee or parent may write completions.
+          allow create, update: if isFamilyMember(familyId) && (
+            request.auth.uid == get(/databases/$(database)/documents/families/$(familyId)/chores/$(choreId)).data.assignedTo
+            || isFamilyParent(familyId)
+          );
+          allow delete: if isFamilyParent(familyId);
+        }
+      }
+
+      // ---------- /families/{id}/choreTemplates ----------
+
+      match /choreTemplates/{templateId} {
+        // Read: family members. Write: parents only.
+        allow read: if isFamilyMember(familyId);
+        allow create, delete: if isFamilyParent(familyId);
+        // Updates are parent-only too, except the useCount increment
+        // when a parent instantiates a chore from the template.
+        allow update: if isFamilyParent(familyId);
+      }
     }
   }
 }
