@@ -1,19 +1,435 @@
 import SwiftUI
+import PhotosUI
 
 struct TasksView: View {
-    var body: some View {
-        ZStack {
-            Color.brandCream.ignoresSafeArea()
+    enum Segment: String, CaseIterable, Hashable {
+        case yours = "Yours"
+        case family = "Family"
+    }
 
-            VStack(spacing: 12) {
-                Text("Tasks")
-                    .font(.fraunces(28, weight: .light))
+    enum Route: Hashable {
+        case detail(String)
+        case library
+        case newTask
+        case assignFromTemplate(String)
+        case editTask(String)
+    }
+
+    @State private var auth = AuthService.shared
+    @State private var family = FamilyService.shared
+    @State private var choreService = ChoreService.shared
+
+    @State private var path: [Route] = []
+    @State private var segment: Segment = .yours
+    @State private var showingChooser = false
+    @State private var completing: Set<String> = []
+    @State private var photoPickerChore: Chore?
+    @State private var photoPickerItem: PhotosPickerItem?
+    @State private var pendingDelegateChore: Chore?
+    @State private var toastPoints: Int?
+    @State private var toastDismissTask: Task<Void, Never>?
+    @State private var feedbackTrigger: Int = 0
+
+    private var role: Member.Role? {
+        guard let uid = auth.currentUser?.id else { return nil }
+        return family.members.first { $0.id == uid }?.role
+    }
+
+    private var canCreate: Bool {
+        guard let role else { return false }
+        return PermissionGate.can(.createChore, as: role)
+    }
+
+    private var visibleChores: [Chore] {
+        let all = choreService.chores
+        switch segment {
+        case .yours:
+            guard let uid = auth.currentUser?.id else { return [] }
+            return all.filter { $0.assignedTo == uid }
+        case .family:
+            return all
+        }
+    }
+
+    private var sectionedChores: [(label: String, chores: [Chore])] {
+        let cal = Calendar.current
+        let now = Date()
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: now) ?? now
+        var today: [Chore] = []
+        var tomorrowList: [Chore] = []
+        var thisWeek: [Chore] = []
+        for chore in visibleChores {
+            if chore.isDueToday(now: now, calendar: cal) {
+                today.append(chore)
+            } else if chore.isDueToday(now: tomorrow, calendar: cal) {
+                tomorrowList.append(chore)
+            } else {
+                thisWeek.append(chore)
+            }
+        }
+        var result: [(String, [Chore])] = []
+        if !today.isEmpty { result.append(("Today", today)) }
+        if !tomorrowList.isEmpty { result.append(("Tomorrow", tomorrowList)) }
+        if !thisWeek.isEmpty { result.append(("This week", thisWeek)) }
+        return result
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ZStack(alignment: .top) {
+                Color.brandCream.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        topBar
+                        segmentRow
+                        contentBlock
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
+                }
+
+                if let toastPoints {
+                    TaskCompletionToast(pointsAwarded: toastPoints)
+                        .padding(.top, 12)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .navigationBarHidden(true)
+            .navigationDestination(for: Route.self, destination: destinationView)
+        }
+        .tint(Color.brandNavy)
+        .task(id: family.currentFamily?.id) { startListening() }
+        .sheet(isPresented: $showingChooser) {
+            TaskCreateChooserSheet(
+                onLibrary: { closeChooserAndNavigate(to: .library) },
+                onNewTask: { closeChooserAndNavigate(to: .newTask) }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+        }
+        .photosPicker(
+            isPresented: photoPickerBinding,
+            selection: $photoPickerItem,
+            matching: .images
+        )
+        .onChange(of: photoPickerItem) { _, newValue in
+            handlePhotoSelection(newValue)
+        }
+        .alert(
+            "Mark complete on behalf of \(pendingDelegateChore.flatMap(assigneeName) ?? "them")?",
+            isPresented: delegateAlertBinding,
+            actions: delegateAlertActions,
+            message: delegateAlertMessage
+        )
+        .sensoryFeedback(.success, trigger: feedbackTrigger)
+    }
+
+    // MARK: - Top bar / segments
+
+    private var topBar: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("NESTARA TASKS")
+                    .font(.dmSans(11, weight: .medium))
+                    .tracking(2)
+                    .foregroundStyle(Color.brandGold)
+                Text("Today")
+                    .font(.fraunces(32, weight: .light))
                     .foregroundStyle(Color.brandNavy)
-                Text("Recurring chores and points.")
-                    .font(.fraunces(15, weight: .light).italic())
+            }
+            Spacer()
+            if canCreate {
+                Button { showingChooser = true } label: {
+                    Image(systemName: "plus")
+                        .font(.fraunces(20, weight: .light))
+                        .foregroundStyle(Color.brandCream)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Color.brandNavy))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var segmentRow: some View {
+        HStack(spacing: 24) {
+            ForEach(Segment.allCases, id: \.self) { seg in
+                segmentButton(seg)
+            }
+            Spacer()
+        }
+    }
+
+    private func segmentButton(_ seg: Segment) -> some View {
+        Button { segment = seg } label: {
+            VStack(spacing: 6) {
+                Text(seg.rawValue)
+                    .font(.dmSans(14, weight: .medium))
+                    .foregroundStyle(segment == seg ? Color.brandNavy : Color.slate)
+                Rectangle()
+                    .fill(segment == seg ? Color.brandGold : Color.clear)
+                    .frame(height: 1.5)
+            }
+            .frame(width: 80, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private var contentBlock: some View {
+        if visibleChores.isEmpty {
+            emptyView
+        } else {
+            VStack(alignment: .leading, spacing: 24) {
+                ForEach(Array(sectionedChores.enumerated()), id: \.offset) { _, section in
+                    sectionView(label: section.label, chores: section.chores)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emptyView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 28, weight: .light))
+                .foregroundStyle(Color.brandGold)
+            if canCreate && choreService.chores.isEmpty {
+                Text("Add your first task.")
+                    .font(.fraunces(20, weight: .light))
+                    .foregroundStyle(Color.brandNavy)
+                Button { showingChooser = true } label: {
+                    Text("Create a task")
+                        .font(.dmSans(13, weight: .medium))
+                        .foregroundStyle(Color.brandCream)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.brandNavy))
+                }
+                .buttonStyle(.plain)
+            } else {
+                Text("Done for now.")
+                    .font(.fraunces(20, weight: .light))
+                    .foregroundStyle(Color.brandNavy)
+                Text("Nothing on the list — enjoy the quiet.")
+                    .font(.fraunces(13, weight: .light).italic())
                     .foregroundStyle(Color.slate)
             }
         }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 36)
+    }
+
+    private func sectionView(label: String, chores: [Chore]) -> some View {
+        let counts = countsFor(chores)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.fraunces(14, weight: .medium))
+                .foregroundStyle(Color.brandNavy)
+            Text("\(counts.todo) to do · \(counts.done) done")
+                .font(.fraunces(11, weight: .light).italic())
+                .foregroundStyle(Color.slateSoft)
+            VStack(spacing: 10) {
+                ForEach(chores) { chore in
+                    rowFor(chore)
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func rowFor(_ chore: Chore) -> some View {
+        let assigneeMember = family.members.first { $0.id == chore.assignedTo }
+        let choreId = chore.id ?? ""
+        let myUid = auth.currentUser?.id ?? ""
+        let isDone = !choreId.isEmpty &&
+            (choreService.isCompletedToday(choreId, by: myUid)
+             || choreService.isCompletedToday(choreId, by: chore.assignedTo))
+        let isCompleting = completing.contains(choreId)
+        return TaskRowView(
+            chore: chore,
+            assignee: assigneeMember,
+            isCompleted: isDone,
+            isCompleting: isCompleting,
+            onToggle: { handleCheckTap(chore) },
+            onTap: {
+                if let id = chore.id { path.append(.detail(id)) }
+            }
+        )
+    }
+
+    private func countsFor(_ chores: [Chore]) -> (todo: Int, done: Int) {
+        var todo = 0
+        var done = 0
+        let myUid = auth.currentUser?.id ?? ""
+        for chore in chores {
+            let id = chore.id ?? ""
+            let isDone = !id.isEmpty &&
+                (choreService.isCompletedToday(id, by: chore.assignedTo)
+                 || choreService.isCompletedToday(id, by: myUid))
+            if isDone { done += 1 } else { todo += 1 }
+        }
+        return (todo, done)
+    }
+
+    // MARK: - Completion flow
+
+    private func handleCheckTap(_ chore: Chore) {
+        guard let uid = auth.currentUser?.id else { return }
+        if chore.assignedTo != uid && role == .parent {
+            pendingDelegateChore = chore
+            return
+        }
+        if chore.assignedTo != uid { return }
+        if chore.photoRequired {
+            photoPickerChore = chore
+            return
+        }
+        Task { await completeNoPhoto(chore) }
+    }
+
+    private func completeNoPhoto(_ chore: Chore) async {
+        guard let myself = currentMember(),
+              let choreId = chore.id else { return }
+        await runCompletion(chore: chore, member: myself, photo: nil, choreId: choreId)
+    }
+
+    @MainActor
+    private func runCompletion(chore: Chore, member: Member, photo: UIImage?, choreId: String) async {
+        completing.insert(choreId)
+        defer { completing.remove(choreId) }
+        do {
+            try await choreService.completeChore(chore, by: member, photo: photo)
+            feedbackTrigger += 1
+            showToast(points: chore.pointsAwarded(completedAt: Date()))
+        } catch {
+            // Errors surface via choreService.errorMessage; quiet on the row.
+        }
+    }
+
+    private func showToast(points: Int) {
+        toastDismissTask?.cancel()
+        withAnimation(.easeOut(duration: 0.25)) { toastPoints = points }
+        toastDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.easeIn(duration: 0.2)) { toastPoints = nil }
+        }
+    }
+
+    private func currentMember() -> Member? {
+        guard let uid = auth.currentUser?.id else { return nil }
+        return family.members.first { $0.id == uid }
+    }
+
+    // MARK: - Photo picker
+
+    private var photoPickerBinding: Binding<Bool> {
+        Binding(
+            get: { photoPickerChore != nil },
+            set: { newValue in if !newValue { photoPickerChore = nil } }
+        )
+    }
+
+    private func handlePhotoSelection(_ item: PhotosPickerItem?) {
+        guard let item, let chore = photoPickerChore else { return }
+        Task { await loadAndComplete(item: item, chore: chore) }
+    }
+
+    private func loadAndComplete(item: PhotosPickerItem, chore: Chore) async {
+        guard let myself = currentMember(), let choreId = chore.id else { return }
+        photoPickerItem = nil
+        let data = try? await item.loadTransferable(type: Data.self)
+        guard let data, let image = UIImage(data: data) else { return }
+        await runCompletion(chore: chore, member: myself, photo: image, choreId: choreId)
+        photoPickerChore = nil
+    }
+
+    // MARK: - Delegate alert
+
+    private var delegateAlertBinding: Binding<Bool> {
+        Binding(
+            get: { pendingDelegateChore != nil },
+            set: { newValue in if !newValue { pendingDelegateChore = nil } }
+        )
+    }
+
+    @ViewBuilder
+    private func delegateAlertActions() -> some View {
+        Button("Cancel", role: .cancel) {}
+        Button("Mark complete") { Task { await delegateComplete() } }
+    }
+
+    private func delegateAlertMessage() -> some View {
+        Text("Recording the completion in their column.")
+    }
+
+    private func delegateComplete() async {
+        guard let chore = pendingDelegateChore,
+              let myself = currentMember(),
+              let choreId = chore.id else { return }
+        pendingDelegateChore = nil
+        await runCompletion(chore: chore, member: myself, photo: nil, choreId: choreId)
+    }
+
+    private func assigneeName(_ chore: Chore) -> String? {
+        family.members.first { $0.id == chore.assignedTo }?.displayName
+    }
+
+    // MARK: - Navigation
+
+    private func closeChooserAndNavigate(to route: Route) {
+        showingChooser = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            path.append(route)
+        }
+    }
+
+    @ViewBuilder
+    private func destinationView(for route: Route) -> some View {
+        switch route {
+        case .detail(let choreId):
+            if let chore = choreService.chores.first(where: { $0.id == choreId }) {
+                TaskDetailView(
+                    chore: chore,
+                    onEdit: {
+                        path.removeLast()
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(220))
+                            path.append(.editTask(choreId))
+                        }
+                    },
+                    onArchived: { path.removeAll() }
+                )
+            }
+        case .library:
+            TaskLibraryView(onAssign: { template in
+                guard let id = template.id else { return }
+                path.append(.assignFromTemplate(id))
+            })
+        case .newTask:
+            TaskEditView(mode: .create, onSaved: { path.removeAll() })
+        case .assignFromTemplate(let templateId):
+            if let template = choreService.templates.first(where: { $0.id == templateId }) {
+                TaskAssignFromTemplateView(template: template, onSaved: { path.removeAll() })
+            }
+        case .editTask(let choreId):
+            if let chore = choreService.chores.first(where: { $0.id == choreId }) {
+                TaskEditView(mode: .edit(chore), onSaved: { path.removeAll() })
+            }
+        }
+    }
+
+    private func startListening() {
+        guard let familyId = family.currentFamily?.id else {
+            choreService.stopListening()
+            return
+        }
+        choreService.startListening(familyId: familyId)
     }
 }
 
