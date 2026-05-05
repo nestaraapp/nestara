@@ -69,9 +69,13 @@ final class FamilyService {
                 }
             }
         }
-        membersListener = famRef.collection("members").addSnapshotListener { [weak self] snapshot, _ in
+        membersListener = famRef.collection("members").addSnapshotListener { [weak self] snapshot, error in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                if let error {
+                    self.errorMessage = self.mapError(error).localizedDescription
+                    return
+                }
                 let docs = snapshot?.documents ?? []
                 self.members = docs.compactMap { try? $0.data(as: Member.self) }
             }
