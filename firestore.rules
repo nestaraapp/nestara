@@ -1,0 +1,76 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isFamilyMember(familyId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
+    }
+
+    function isFamilyParent(familyId) {
+      return isFamilyMember(familyId) &&
+        get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'parent';
+    }
+
+    // ---------- /users ----------
+
+    match /users/{userId} {
+      // Self-service only.
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---------- /families ----------
+
+    match /families/{familyId} {
+      // Any signed-in user can read so they can resolve invite codes.
+      // Tighten with an /inviteCodes lookup table if this becomes a concern.
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isFamilyParent(familyId);
+
+      // ---------- /families/{id}/members ----------
+
+      match /members/{memberId} {
+        // Any signed-in user can read members so joiners can pick a unique color
+        // before they themselves are members. Same caveat as above re tightening.
+        allow read: if isSignedIn();
+
+        // Self-create on join, or parent adding someone.
+        allow create: if isSignedIn() &&
+          (request.auth.uid == memberId || isFamilyParent(familyId));
+
+        // Self or parent.
+        allow update: if isSignedIn() &&
+          (request.auth.uid == memberId || isFamilyParent(familyId));
+
+        // Self leaving or parent removing.
+        allow delete: if isSignedIn() &&
+          (request.auth.uid == memberId || isFamilyParent(familyId));
+      }
+
+      // ---------- /families/{id}/events ----------
+
+      match /events/{eventId} {
+        // Read: family members only.
+        allow read: if isFamilyMember(familyId);
+
+        // Create: any family member.
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid;
+
+        // Update / delete: creator OR a parent.
+        allow update, delete: if isFamilyMember(familyId) && (
+          resource.data.createdBy == request.auth.uid ||
+          isFamilyParent(familyId)
+        );
+      }
+    }
+  }
+}
