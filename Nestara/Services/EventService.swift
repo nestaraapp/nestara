@@ -9,10 +9,10 @@ final class EventService {
     var isLoading: Bool = false
     var errorMessage: String?
 
+    private(set) var storedEvents: [Event] = []
     private var listener: ListenerRegistration?
     private var attachedFamilyId: String?
     private var listeningRange: DateInterval?
-    private var storedEvents: [Event] = []
 
     private init() {}
 

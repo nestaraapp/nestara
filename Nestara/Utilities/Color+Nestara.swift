@@ -17,6 +17,7 @@ extension Color {
     // Tints
     static let surfacePaper      = Color(hex: 0xFFFCF5)
     static let surfaceCreamSoft  = Color(hex: 0xF4ECDA)
+    static let goldPale          = Color(hex: 0xF2E2C0)
     static let line              = Color(hex: 0xE5DBC5)
     static let lineSoft          = Color(hex: 0xEFE6CF)
     static let slate             = Color(hex: 0x6E7681)
