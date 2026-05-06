@@ -12,7 +12,7 @@ It brings calm, warmth, and structure to daily home life — chores, calendars, 
 
 The audience is families and busy households who want a beautiful, easy-to-use way to stay on top of chores, schedules, and routines without feeling overwhelmed.
 
-The app is built with SwiftUI on iOS 17+, backed by Firebase (Auth, Firestore, Storage, Functions, Cloud Messaging). Cloud Functions are TypeScript. Email is sent via SendGrid.
+The app is built with SwiftUI on iOS 17+, backed by Firebase (Auth, Firestore, Storage, Functions, Cloud Messaging). Cloud Functions are TypeScript. Email is sent via Resend.
 
 The five tabs are:
 
@@ -50,7 +50,7 @@ Tasks and Lists are deliberately separate. They look different, behave different
 | Concurrency | `async/await`, no completion handlers |
 | Backend | Firebase (Auth, Firestore, Storage, Functions, Cloud Messaging) |
 | Functions | TypeScript on Node 20 |
-| Email | SendGrid |
+| Email | Resend |
 | Calendar sync | EventKit (Apple), Google Calendar API |
 | Custom fonts | Fraunces (serif), DM Sans (sans) — bundled |
 | Package management | Swift Package Manager only — never CocoaPods |
