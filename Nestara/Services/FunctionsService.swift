@@ -1,0 +1,56 @@
+import Foundation
+import FirebaseFunctions
+
+@Observable
+@MainActor
+final class FunctionsService {
+    static let shared = FunctionsService()
+
+    private let functions = Functions.functions(region: "us-central1")
+
+    private init() {}
+
+    struct AwardPointsResponse: Decodable {
+        let pointsAwarded: Int
+        let onTime: Bool
+        let completionId: String
+    }
+
+    func awardPointsForCompletion(familyId: String,
+                                  choreId: String,
+                                  photoUrl: String?) async throws -> AwardPointsResponse {
+        let callable = functions.httpsCallable("awardPointsForCompletion")
+        let data: [String: Any] = [
+            "familyId": familyId,
+            "choreId": choreId,
+            "photoUrl": photoUrl ?? NSNull()
+        ]
+        let result = try await callable.call(data)
+        guard let dict = result.data as? [String: Any] else {
+            throw FunctionsCallError.malformedResponse
+        }
+        let json = try JSONSerialization.data(withJSONObject: dict)
+        return try JSONDecoder().decode(AwardPointsResponse.self, from: json)
+    }
+
+    func sendTestEmail(to recipient: String,
+                       subject: String? = nil,
+                       body: String? = nil) async throws {
+        let callable = functions.httpsCallable("sendTestEmail")
+        var payload: [String: Any] = ["to": recipient]
+        if let subject { payload["subject"] = subject }
+        if let body { payload["body"] = body }
+        _ = try await callable.call(payload)
+    }
+}
+
+enum FunctionsCallError: LocalizedError {
+    case malformedResponse
+
+    var errorDescription: String? {
+        switch self {
+        case .malformedResponse:
+            return "We got an unexpected reply from Nestara."
+        }
+    }
+}

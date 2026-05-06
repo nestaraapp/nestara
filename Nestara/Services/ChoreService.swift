@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import FirebaseAuth
 import FirebaseFirestore
+import FirebaseFunctions
 
 @Observable
 final class ChoreService {
@@ -155,29 +156,43 @@ final class ChoreService {
             throw ChoreFlowError.notAssigned
         }
         let dateKey = Self.todayKey()
-        let completionId = "\(dateKey)_\(memberId)"
+        let completionId = "\(dateKey)_\(chore.assignedTo)"
         let photoUrl = try await uploadPhotoIfNeeded(
             chore: chore,
             choreId: choreId,
             completionId: completionId,
             photo: photo
         )
-        let completion = try await writeCompletion(
-            chore: chore,
-            member: member,
-            familyId: familyId,
-            photoUrl: photoUrl
+        await MainActor.run { isLoading = true }
+        let response: FunctionsService.AwardPointsResponse
+        do {
+            response = try await FunctionsService.shared.awardPointsForCompletion(
+                familyId: familyId,
+                choreId: choreId,
+                photoUrl: photoUrl
+            )
+        } catch {
+            await MainActor.run { isLoading = false }
+            throw mapError(error)
+        }
+        await MainActor.run { isLoading = false }
+        let completion = ChoreCompletion(
+            id: response.completionId,
+            choreId: choreId,
+            date: dateKey,
+            completedBy: chore.assignedTo,
+            completedAt: Date(),
+            photoUrl: photoUrl,
+            onTime: response.onTime,
+            pointsAwarded: response.pointsAwarded,
+            approved: !chore.photoRequired
         )
-        try? await RecognitionService.shared.updateStreak(for: memberId, after: completion)
-        await ActivityService.shared.recordChoreCompletion(
-            member: member,
-            chore: chore,
-            completion: completion
-        )
-        await checkPointsMilestones(memberId: memberId,
-                                    awarded: completion.pointsAwarded,
+        await MainActor.run { self.todayCompletions.append(completion) }
+        try? await RecognitionService.shared.updateStreak(for: chore.assignedTo, after: completion)
+        await checkPointsMilestones(memberId: chore.assignedTo,
+                                    awarded: response.pointsAwarded,
                                     familyId: familyId)
-        await BadgeService.shared.evaluate(memberId: memberId)
+        await BadgeService.shared.evaluate(memberId: chore.assignedTo)
     }
 
     private func checkPointsMilestones(memberId: String,
@@ -210,90 +225,6 @@ final class ChoreService {
         }
         if chore.photoRequired { throw ChoreFlowError.photoRequired }
         return nil
-    }
-
-    private func writeCompletion(chore: Chore,
-                                 member: Member,
-                                 familyId: String,
-                                 photoUrl: String?) async throws -> ChoreCompletion {
-        guard let choreId = chore.id, let memberId = member.id else {
-            throw ChoreFlowError.generic
-        }
-        let now = Date()
-        let onTime = chore.isOnTime(completedAt: now)
-        let points = chore.pointsAwarded(completedAt: now)
-        let dateKey = Self.todayKey(now)
-        let completionId = "\(dateKey)_\(memberId)"
-        let completion = ChoreCompletion(
-            id: nil,
-            choreId: choreId,
-            date: dateKey,
-            completedBy: memberId,
-            completedAt: nil,
-            photoUrl: photoUrl,
-            onTime: onTime,
-            pointsAwarded: points,
-            approved: !chore.photoRequired
-        )
-        await MainActor.run { isLoading = true }
-        do {
-            try await runCompletionTransaction(
-                familyId: familyId,
-                choreId: choreId,
-                completionId: completionId,
-                completion: completion
-            )
-            await applyLocalCompletion(completion: completion, completionId: completionId)
-        } catch {
-            await MainActor.run { isLoading = false }
-            throw mapError(error)
-        }
-        await MainActor.run { isLoading = false }
-        var stamped = completion
-        stamped.id = completionId
-        stamped.completedAt = Date()
-        return stamped
-    }
-
-    private func runCompletionTransaction(familyId: String,
-                                          choreId: String,
-                                          completionId: String,
-                                          completion: ChoreCompletion) async throws {
-        let firestore = Firestore.firestore()
-        let completionRef = firestore
-            .collection("families/\(familyId)/chores/\(choreId)/completions")
-            .document(completionId)
-        let memberRef = firestore.collection("families/\(familyId)/members")
-            .document(completion.completedBy)
-        let points = completion.pointsAwarded
-        _ = try await firestore.runTransaction { transaction, errorPointer -> Any? in
-            do {
-                let snap = try transaction.getDocument(completionRef)
-                if snap.exists {
-                    errorPointer?.pointee = NSError(
-                        domain: "Nestara.Chore",
-                        code: 100,
-                        userInfo: [NSLocalizedDescriptionKey: "Already completed today"]
-                    )
-                    return nil
-                }
-                try transaction.setData(from: completion, forDocument: completionRef)
-                transaction.updateData([
-                    "points": FieldValue.increment(Int64(points)),
-                    "monthlyPoints": FieldValue.increment(Int64(points))
-                ], forDocument: memberRef)
-            } catch let error as NSError {
-                errorPointer?.pointee = error
-            }
-            return nil
-        }
-    }
-
-    private func applyLocalCompletion(completion: ChoreCompletion, completionId: String) async {
-        var local = completion
-        local.id = completionId
-        local.completedAt = Date()
-        await MainActor.run { self.todayCompletions.append(local) }
     }
 
     // MARK: - Today queries
@@ -366,8 +297,15 @@ final class ChoreService {
         if let mapped = error as? ChoreFlowError { return mapped }
         let nsError = error as NSError
         if nsError.domain == NSURLErrorDomain { return .network }
-        if nsError.domain == "Nestara.Chore", nsError.code == 100 {
-            return .alreadyCompleted
+        if nsError.domain == FunctionsErrorDomain {
+            switch FunctionsErrorCode(rawValue: nsError.code) {
+            case .alreadyExists: return .alreadyCompleted
+            case .permissionDenied: return .notAllowed
+            case .failedPrecondition: return .photoRequired
+            case .unauthenticated: return .notAllowed
+            case .unavailable, .deadlineExceeded: return .network
+            default: return .generic
+            }
         }
         return .generic
     }

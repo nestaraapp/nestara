@@ -7,6 +7,13 @@ struct ProfileMenuView: View {
     @State private var auth = AuthService.shared
     @State private var family = FamilyService.shared
 
+    #if DEBUG
+    @State private var showingTestEmailPrompt = false
+    @State private var testEmailRecipient: String = ""
+    @State private var testEmailStatus: String?
+    @State private var testEmailSending = false
+    #endif
+
     private var currentMember: Member? {
         guard let uid = auth.currentUser?.id else { return nil }
         return family.members.first { $0.id == uid }
@@ -20,6 +27,9 @@ struct ProfileMenuView: View {
                 header
                 divider
                 links
+                #if DEBUG
+                debugSection
+                #endif
                 Spacer(minLength: 0)
                 signOutButton
             }
@@ -27,6 +37,22 @@ struct ProfileMenuView: View {
             .padding(.top, 24)
             .padding(.bottom, 28)
         }
+        #if DEBUG
+        .alert("Send a test email", isPresented: $showingTestEmailPrompt, actions: {
+            TextField("you@example.com", text: $testEmailRecipient)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.emailAddress)
+            Button("Send") { Task { await sendTestEmail() } }
+            Button("Cancel", role: .cancel) {}
+        }, message: {
+            Text("Goes through Resend via Cloud Functions.")
+        })
+        .alert("Test email", isPresented: testEmailStatusBinding, actions: {
+            Button("OK", role: .cancel) { testEmailStatus = nil }
+        }, message: {
+            Text(testEmailStatus ?? "")
+        })
+        #endif
     }
 
     private var header: some View {
@@ -121,6 +147,56 @@ struct ProfileMenuView: View {
         }
         .buttonStyle(.plain)
     }
+
+    #if DEBUG
+    private var debugSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("DEBUG")
+                .font(.dmSans(10, weight: .medium))
+                .tracking(1.5)
+                .foregroundStyle(Color.slateSoft)
+            Button {
+                testEmailRecipient = auth.currentUser?.email ?? ""
+                showingTestEmailPrompt = true
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "envelope")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(Color.slate)
+                        .frame(width: 24, alignment: .center)
+                    Text(testEmailSending ? "Sending…" : "Send test email")
+                        .font(.dmSans(13))
+                        .foregroundStyle(Color.slate)
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+            .disabled(testEmailSending)
+        }
+    }
+
+    private var testEmailStatusBinding: Binding<Bool> {
+        Binding(
+            get: { testEmailStatus != nil },
+            set: { newValue in if !newValue { testEmailStatus = nil } }
+        )
+    }
+
+    @MainActor
+    private func sendTestEmail() async {
+        let recipient = testEmailRecipient.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !recipient.isEmpty else { return }
+        testEmailSending = true
+        defer { testEmailSending = false }
+        do {
+            try await FunctionsService.shared.sendTestEmail(to: recipient)
+            testEmailStatus = "Sent. Check the inbox at \(recipient)."
+        } catch {
+            testEmailStatus = "Couldn't send. \(error.localizedDescription)"
+        }
+    }
+    #endif
 }
 
 #Preview {

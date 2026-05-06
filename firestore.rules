@@ -43,16 +43,28 @@ service cloud.firestore {
         allow read: if isSignedIn();
 
         // Self-create on join, or parent adding someone.
-        allow create: if isSignedIn() &&
-          (request.auth.uid == memberId || isFamilyParent(familyId));
+        // Points/monthlyPoints must be zero on create — Cloud Functions own them.
+        allow create: if isSignedIn()
+          && (request.auth.uid == memberId || isFamilyParent(familyId))
+          && (!('points' in request.resource.data) || request.resource.data.points == 0)
+          && (!('monthlyPoints' in request.resource.data) || request.resource.data.monthlyPoints == 0);
 
-        // Self or parent.
-        allow update: if isSignedIn() &&
-          (request.auth.uid == memberId || isFamilyParent(familyId));
+        // Self or parent. Points fields are server-owned and cannot change here.
+        allow update: if isSignedIn()
+          && (request.auth.uid == memberId || isFamilyParent(familyId))
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'monthlyPoints']);
 
         // Self leaving or parent removing.
         allow delete: if isSignedIn() &&
           (request.auth.uid == memberId || isFamilyParent(familyId));
+
+        // ---------- /families/{id}/members/{uid}/monthlyHistory ----------
+
+        match /monthlyHistory/{monthKey} {
+          // Read: family members. Writes are Cloud Functions only.
+          allow read: if isFamilyMember(familyId);
+          allow write: if false;
+        }
       }
 
       // ---------- /families/{id}/events ----------
@@ -84,14 +96,9 @@ service cloud.firestore {
         // ---------- /families/{id}/chores/{cid}/completions ----------
 
         match /completions/{completionId} {
+          // Read: family members. Writes go through Cloud Functions only.
           allow read: if isFamilyMember(familyId);
-
-          // Assignee or parent may write completions.
-          allow create, update: if isFamilyMember(familyId) && (
-            request.auth.uid == get(/databases/$(database)/documents/families/$(familyId)/chores/$(choreId)).data.assignedTo
-            || isFamilyParent(familyId)
-          );
-          allow delete: if isFamilyParent(familyId);
+          allow write: if false;
         }
       }
 
