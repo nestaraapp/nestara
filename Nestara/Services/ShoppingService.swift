@@ -7,11 +7,13 @@ final class ShoppingService {
     static let shared = ShoppingService()
 
     var items: [ShoppingItem] = []
+    var library: [ShoppingLibraryItem] = []
     var isLoading: Bool = false
     var errorMessage: String?
 
     private var attachedFamilyId: String?
     private var listener: ListenerRegistration?
+    private var libraryListener: ListenerRegistration?
 
     private init() {}
 
@@ -29,13 +31,25 @@ final class ShoppingService {
                     self?.items = docs.compactMap { try? $0.data(as: ShoppingItem.self) }
                 }
             }
+        libraryListener = firestore.collection("families/\(familyId)/shoppingLibrary")
+            .addSnapshotListener { [weak self] snap, _ in
+                Task { @MainActor [weak self] in
+                    let docs = snap?.documents ?? []
+                    self?.library = docs.compactMap {
+                        try? $0.data(as: ShoppingLibraryItem.self)
+                    }
+                }
+            }
     }
 
     func stopListening() {
         listener?.remove()
         listener = nil
+        libraryListener?.remove()
+        libraryListener = nil
         attachedFamilyId = nil
         items = []
+        library = []
     }
 
     // MARK: - CRUD
@@ -58,6 +72,7 @@ final class ShoppingService {
                 "addedAt": FieldValue.serverTimestamp(),
                 "addedBy": uid
             ])
+            await upsertLibrary(name: trimmed, uid: uid, familyId: familyId)
             return
         }
         let item = ShoppingItem(
@@ -72,6 +87,40 @@ final class ShoppingService {
         let ref = coll.document()
         let data = try Firestore.Encoder().encode(item)
         try await ref.setData(data)
+        await upsertLibrary(name: trimmed, uid: uid, familyId: familyId)
+    }
+
+    private func upsertLibrary(name: String, uid: String, familyId: String) async {
+        let firestore = Firestore.firestore()
+        let coll = firestore.collection("families/\(familyId)/shoppingLibrary")
+        let normalized = name.lowercased()
+        if let existing = library.first(where: { $0.name.lowercased() == normalized }),
+           let existingId = existing.id {
+            try? await coll.document(existingId).updateData([
+                "useCount": FieldValue.increment(Int64(1)),
+                "lastUsed": FieldValue.serverTimestamp()
+            ])
+            return
+        }
+        let entry = ShoppingLibraryItem(
+            id: nil,
+            name: name,
+            useCount: 1,
+            lastUsed: nil,
+            createdBy: uid,
+            createdAt: nil
+        )
+        guard let data = try? Firestore.Encoder().encode(entry) else { return }
+        try? await coll.document().setData(data)
+    }
+
+    func deleteLibraryItem(_ itemId: String) async throws {
+        guard let familyId = FamilyService.shared.currentFamily?.id else {
+            throw ShoppingFlowError.noFamily
+        }
+        let firestore = Firestore.firestore()
+        try await firestore.collection("families/\(familyId)/shoppingLibrary")
+            .document(itemId).delete()
     }
 
     func togglePurchased(_ itemId: String) async throws {

@@ -29,6 +29,7 @@ struct ShopView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     inputBlock
+                    buyAgainStrip
                     contentBlock
                     if let errorText {
                         Text(errorText)
@@ -86,6 +87,71 @@ struct ShopView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Color.line, lineWidth: 1)
         )
+    }
+
+    // MARK: - Buy again
+
+    @ViewBuilder
+    private var buyAgainStrip: some View {
+        let suggestions = topSuggestions(limit: 6)
+        if !suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("BUY AGAIN")
+                    .font(.dmSans(11, weight: .medium))
+                    .tracking(2)
+                    .foregroundStyle(Color.brandGold)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(suggestions) { item in
+                            buyAgainChip(item)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func buyAgainChip(_ item: ShoppingLibraryItem) -> some View {
+        Button {
+            Task { await addFromLibrary(item) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.uturn.left")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Color.brandGold)
+                Text(item.name)
+                    .font(.dmSans(12, weight: .medium))
+                    .foregroundStyle(Color.brandNavy)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color.surfacePaper))
+            .overlay(Capsule().stroke(Color.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) {
+                Task { await forgetLibrary(item) }
+            } label: {
+                Label("Forget this one", systemImage: "trash")
+            }
+        }
+    }
+
+    private func topSuggestions(limit: Int) -> [ShoppingLibraryItem] {
+        let activeNames = Set(
+            shop.items.filter { !$0.purchased }.map { $0.name.lowercased() }
+        )
+        return shop.library
+            .filter { !activeNames.contains($0.name.lowercased()) }
+            .sorted {
+                let lhsDate = $0.lastUsed ?? .distantPast
+                let rhsDate = $1.lastUsed ?? .distantPast
+                if lhsDate != rhsDate { return lhsDate > rhsDate }
+                return $0.useCount > $1.useCount
+            }
+            .prefix(limit)
+            .map { $0 }
     }
 
     // MARK: - Content
@@ -203,6 +269,25 @@ struct ShopView: View {
         } catch {
             errorText = (error as? LocalizedError)?.errorDescription
                 ?? "Couldn't remove that one. Try again in a moment."
+        }
+    }
+
+    private func addFromLibrary(_ item: ShoppingLibraryItem) async {
+        do {
+            try await shop.addItem(item.name)
+        } catch {
+            errorText = (error as? LocalizedError)?.errorDescription
+                ?? "Couldn't add that one. Try again in a moment."
+        }
+    }
+
+    private func forgetLibrary(_ item: ShoppingLibraryItem) async {
+        guard let id = item.id else { return }
+        do {
+            try await shop.deleteLibraryItem(id)
+        } catch {
+            errorText = (error as? LocalizedError)?.errorDescription
+                ?? "Couldn't forget that one. Try again in a moment."
         }
     }
 

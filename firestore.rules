@@ -116,6 +116,16 @@ service cloud.firestore {
         allow update, delete: if isFamilyMember(familyId);
       }
 
+      // ---------- /families/{id}/shoppingLibrary ----------
+
+      match /shoppingLibrary/{itemId} {
+        // Read/write: any family member. Auto-built from past adds.
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update, delete: if isFamilyMember(familyId);
+      }
+
       // ---------- /families/{id}/activity ----------
 
       match /activity/{activityId} {
