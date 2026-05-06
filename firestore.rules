@@ -126,6 +126,19 @@ service cloud.firestore {
         allow update, delete: if isFamilyMember(familyId);
       }
 
+      // ---------- /families/{id}/badges/{userId}/earned ----------
+
+      match /badges/{userId}/earned/{badgeId} {
+        // Read: any family member.
+        allow read: if isFamilyMember(familyId);
+        // Create: self or parent. (Cloud Functions in Step 20 will tighten further.)
+        allow create: if isFamilyMember(familyId) && (
+          request.auth.uid == userId || isFamilyParent(familyId)
+        );
+        // Earned badges are immutable from the client.
+        allow update, delete: if false;
+      }
+
       // ---------- /families/{id}/activity ----------
 
       match /activity/{activityId} {

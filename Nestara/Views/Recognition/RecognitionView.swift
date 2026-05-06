@@ -65,13 +65,51 @@ struct RecognitionView: View {
     }
 
     private var badgesPlaceholder: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Badges")
-                .font(.fraunces(13, weight: .medium))
-                .foregroundStyle(Color.brandNavy)
-            Text("Coming soon — badges arrive in the next step.")
-                .font(.fraunces(13, weight: .light).italic())
-                .foregroundStyle(Color.slate)
+        Group {
+            if let uid = auth.currentUser?.id { badgesSection(memberId: uid) }
+        }
+    }
+
+    private func badgesSection(memberId: String) -> some View {
+        let badgeService = BadgeService.shared
+        let earnedIds = Set((badgeService.earnedByMember[memberId] ?? []).map { $0.badgeId })
+        let earned = Badges.all.filter { earnedIds.contains($0.id) }
+        let preview = Array(earned.prefix(6))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Badges")
+                    .font(.fraunces(13, weight: .medium))
+                    .foregroundStyle(Color.brandNavy)
+                Spacer()
+                NavigationLink {
+                    BadgeGalleryView(memberId: memberId)
+                } label: {
+                    Text("\(earned.count) of \(Badges.all.count) · See all")
+                        .font(.dmSans(12, weight: .medium))
+                        .foregroundStyle(Color.brandNavy)
+                }
+            }
+            if preview.isEmpty {
+                Text("Finish a task to start collecting.")
+                    .font(.fraunces(13, weight: .light).italic())
+                    .foregroundStyle(Color.slate)
+            } else {
+                HStack(spacing: 10) {
+                    ForEach(preview) { badge in
+                        Text(badge.emoji)
+                            .font(.system(size: 26))
+                            .frame(width: 44, height: 44)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(Color.surfacePaper)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Color.lineSoft, lineWidth: 1)
+                            )
+                    }
+                }
+            }
         }
     }
 }

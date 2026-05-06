@@ -174,6 +174,7 @@ final class ChoreService {
             chore: chore,
             completion: completion
         )
+        await BadgeService.shared.evaluate(memberId: memberId)
     }
 
     private func uploadPhotoIfNeeded(chore: Chore,

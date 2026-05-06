@@ -10,6 +10,11 @@ import SwiftUI
 struct ContentView: View {
     @State private var auth = AuthService.shared
     @State private var family = FamilyService.shared
+    @State private var badgeNotifications = BadgeNotificationCenter.shared
+
+    private var memberIdsKey: String {
+        family.members.compactMap { $0.id }.sorted().joined(separator: ",")
+    }
 
     var body: some View {
         Group {
@@ -27,6 +32,14 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: auth.currentUser)
         .animation(.easeInOut(duration: 0.25), value: family.currentFamily)
+        .overlay {
+            if let badge = badgeNotifications.pendingUnlock {
+                BadgeUnlockView(badge: badge,
+                                onDismiss: { badgeNotifications.dismiss() })
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: badgeNotifications.pendingUnlock)
         .task(id: auth.currentUser?.id) {
             if let id = auth.currentUser?.id {
                 await family.attach(uid: id)
@@ -37,9 +50,22 @@ struct ContentView: View {
         .task(id: family.currentFamily?.id) {
             if let familyId = family.currentFamily?.id {
                 ActivityService.shared.startListening(familyId: familyId)
+                TodoListService.shared.startListening(familyId: familyId)
+                ShoppingService.shared.startListening(familyId: familyId)
                 await RecognitionService.shared.evaluateOwnStreakOnAppOpen()
             } else {
                 ActivityService.shared.stopListening()
+                TodoListService.shared.stopListening()
+                ShoppingService.shared.stopListening()
+                BadgeService.shared.stopListening()
+            }
+        }
+        .task(id: family.currentFamily?.id.map { $0 + "|" + memberIdsKey } ?? "") {
+            if let familyId = family.currentFamily?.id, !family.members.isEmpty {
+                BadgeService.shared.startListening(
+                    familyId: familyId,
+                    memberIds: family.members.compactMap { $0.id }
+                )
             }
         }
     }

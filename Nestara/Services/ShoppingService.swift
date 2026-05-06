@@ -88,6 +88,7 @@ final class ShoppingService {
         let data = try Firestore.Encoder().encode(item)
         try await ref.setData(data)
         await upsertLibrary(name: trimmed, uid: uid, familyId: familyId)
+        await BadgeService.shared.evaluate(memberId: uid)
     }
 
     private func upsertLibrary(name: String, uid: String, familyId: String) async {

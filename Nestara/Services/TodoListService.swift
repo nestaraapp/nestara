@@ -217,6 +217,7 @@ final class TodoListService {
                 "completedAt": Timestamp(date: Date()),
                 "completedBy": uid
             ])
+            await BadgeService.shared.evaluate(memberId: uid)
         }
     }
 
