@@ -470,6 +470,20 @@ You must verify your work before saying you're done. Use the XcodeBuildMCP tools
 
 ---
 
+## 12.1 Deploying Firebase rules
+
+When a step modifies `firestore.rules` or `storage.rules`:
+
+1. **Print the full updated rules file in chat** as a fenced code block, before
+   asking the human to deploy. Don't make them ask for it.
+2. Tell them exactly where to paste it (Firebase Console → Firestore → Rules,
+   or Console → Storage → Rules).
+3. **Pause and wait for explicit confirmation** that publishing is done before
+   continuing with verification. Don't kick off any UI flow that depends on the
+   new rules until they say it's published.
+
+---
+
 ## 13. Git Workflow
 
 - Commit after every successful step.

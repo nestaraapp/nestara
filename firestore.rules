@@ -106,6 +106,16 @@ service cloud.firestore {
         allow update: if isFamilyParent(familyId);
       }
 
+      // ---------- /families/{id}/shoppingList ----------
+
+      match /shoppingList/{itemId} {
+        // Read/write: any family member. Family-scale list, no per-row gating.
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.addedBy == request.auth.uid;
+        allow update, delete: if isFamilyMember(familyId);
+      }
+
       // ---------- /families/{id}/activity ----------
 
       match /activity/{activityId} {
