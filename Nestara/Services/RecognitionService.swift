@@ -57,6 +57,46 @@ final class RecognitionService {
         return nil
     }
 
+    // MARK: - Points + leaderboard
+
+    func points(forMember memberId: String, in range: DateInterval) -> Int {
+        ActivityService.shared.events
+            .filter {
+                $0.userId == memberId && $0.type == "chore"
+                    && range.contains($0.timestamp ?? .distantPast)
+            }
+            .compactMap(\.points)
+            .reduce(0, +)
+    }
+
+    var pointsHistory: [ActivityEvent] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
+        return ActivityService.shared.events.filter {
+            $0.type == "chore" && $0.points != nil
+                && ($0.timestamp ?? .distantPast) >= cutoff
+        }
+    }
+
+    func leaderboard() -> [(member: Member, points: Int)] {
+        let cal = Calendar.current
+        let monthInterval = cal.dateInterval(of: .month, for: Date())
+            ?? DateInterval(start: Date(), duration: 30 * 86_400)
+        let pairs = FamilyService.shared.members.map { member -> (Member, Int) in
+            let pts = points(forMember: member.id ?? "", in: monthInterval)
+            return (member, pts)
+        }
+        return pairs.sorted {
+            if $0.1 != $1.1 { return $0.1 > $1.1 }
+            return $0.0.displayName.localizedCaseInsensitiveCompare($1.0.displayName)
+                == .orderedAscending
+        }
+    }
+
+    func currentMonthInterval(now: Date = Date(), calendar: Calendar = .current) -> DateInterval {
+        calendar.dateInterval(of: .month, for: now)
+            ?? DateInterval(start: now, duration: 30 * 86_400)
+    }
+
     // MARK: - Wire-in
 
     func updateStreak(for memberId: String,

@@ -35,8 +35,11 @@ struct ContentView: View {
             }
         }
         .task(id: family.currentFamily?.id) {
-            if family.currentFamily?.id != nil {
+            if let familyId = family.currentFamily?.id {
+                ActivityService.shared.startListening(familyId: familyId)
                 await RecognitionService.shared.evaluateOwnStreakOnAppOpen()
+            } else {
+                ActivityService.shared.stopListening()
             }
         }
     }

@@ -35,8 +35,7 @@ struct HomeView: View {
                 case .circle:
                     CircleView()
                 case .recognition:
-                    placeholderView(title: "Recognition",
-                                    subtitle: "Points and badges arrive in a later step.")
+                    RecognitionView()
                 case .settings:
                     placeholderView(title: "Settings",
                                     subtitle: "Family settings will live here.")

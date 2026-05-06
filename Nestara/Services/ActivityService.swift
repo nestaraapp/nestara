@@ -5,7 +5,37 @@ import FirebaseFirestore
 final class ActivityService {
     static let shared = ActivityService()
 
+    var events: [ActivityEvent] = []
+
+    private var attachedFamilyId: String?
+    private var listener: ListenerRegistration?
+
     private init() {}
+
+    // MARK: - Listening
+
+    func startListening(familyId: String) {
+        if attachedFamilyId == familyId { return }
+        stopListening()
+        attachedFamilyId = familyId
+        let firestore = Firestore.firestore()
+        listener = firestore.collection("families/\(familyId)/activity")
+            .order(by: "timestamp", descending: true)
+            .limit(to: 100)
+            .addSnapshotListener { [weak self] snap, _ in
+                Task { @MainActor [weak self] in
+                    let docs = snap?.documents ?? []
+                    self?.events = docs.compactMap { try? $0.data(as: ActivityEvent.self) }
+                }
+            }
+    }
+
+    func stopListening() {
+        listener?.remove()
+        listener = nil
+        attachedFamilyId = nil
+        events = []
+    }
 
     func recordChoreCompletion(member: Member,
                                chore: Chore,
