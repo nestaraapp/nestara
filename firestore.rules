@@ -118,6 +118,41 @@ service cloud.firestore {
         // Activity is immutable from the client.
         allow update, delete: if false;
       }
+
+      // ---------- /families/{id}/todoLists ----------
+
+      match /todoLists/{listId} {
+        // Read: family members.
+        allow read: if isFamilyMember(familyId);
+
+        // Create: any family member as themselves.
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid;
+
+        // Update / delete: list owner OR parent.
+        allow update, delete: if isFamilyMember(familyId) && (
+          resource.data.createdBy == request.auth.uid ||
+          isFamilyParent(familyId)
+        );
+
+        // ---------- /families/{id}/todoLists/{lid}/items ----------
+
+        match /items/{itemId} {
+          function listData() {
+            return get(/databases/$(database)/documents/families/$(familyId)/todoLists/$(listId)).data;
+          }
+          function isOwner() {
+            return listData().createdBy == request.auth.uid;
+          }
+          function isAssignee() {
+            return listData().kind == 'assigned' &&
+              request.auth.uid in listData().assignedTo;
+          }
+          allow read, write: if isFamilyMember(familyId) && (
+            isOwner() || isAssignee() || isFamilyParent(familyId)
+          );
+        }
+      }
     }
   }
 }

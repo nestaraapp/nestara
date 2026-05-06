@@ -18,6 +18,7 @@ enum PermissionGate {
         case setRewardConversions
         case changeFamilySettings
         case editAnyMember
+        case editAnyList
     }
 
     static func can(_ action: Action, as role: Member.Role) -> Bool {
@@ -31,7 +32,8 @@ enum PermissionGate {
              .assignTodoToOthers,
              .setRewardConversions,
              .changeFamilySettings,
-             .editAnyMember:
+             .editAnyMember,
+             .editAnyList:
             return role == .parent
 
         case .editAnyEvent:
