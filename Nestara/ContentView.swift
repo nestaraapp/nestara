@@ -34,6 +34,11 @@ struct ContentView: View {
                 family.detach()
             }
         }
+        .task(id: family.currentFamily?.id) {
+            if family.currentFamily?.id != nil {
+                await RecognitionService.shared.evaluateOwnStreakOnAppOpen()
+            }
+        }
     }
 }
 

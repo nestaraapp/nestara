@@ -2,7 +2,6 @@ import Foundation
 import UIKit
 import FirebaseAuth
 import FirebaseFirestore
-import FirebaseStorage
 
 @Observable
 final class ChoreService {
@@ -155,38 +154,51 @@ final class ChoreService {
         if chore.assignedTo != memberId && member.role != .parent {
             throw ChoreFlowError.notAssigned
         }
-        let photoUrl = try await uploadPhotoIfNeeded(chore: chore,
-                                                     familyId: familyId,
-                                                     choreId: choreId,
-                                                     memberId: memberId,
-                                                     photo: photo)
-        try await writeCompletion(chore: chore,
-                                  familyId: familyId,
-                                  choreId: choreId,
-                                  memberId: memberId,
-                                  photoUrl: photoUrl)
+        let dateKey = Self.todayKey()
+        let completionId = "\(dateKey)_\(memberId)"
+        let photoUrl = try await uploadPhotoIfNeeded(
+            chore: chore,
+            choreId: choreId,
+            completionId: completionId,
+            photo: photo
+        )
+        let completion = try await writeCompletion(
+            chore: chore,
+            member: member,
+            familyId: familyId,
+            photoUrl: photoUrl
+        )
+        try? await RecognitionService.shared.updateStreak(for: memberId, after: completion)
+        await ActivityService.shared.recordChoreCompletion(
+            member: member,
+            chore: chore,
+            completion: completion
+        )
     }
 
     private func uploadPhotoIfNeeded(chore: Chore,
-                                     familyId: String,
                                      choreId: String,
-                                     memberId: String,
+                                     completionId: String,
                                      photo: UIImage?) async throws -> String? {
         if let photo {
-            return try await uploadPhoto(photo,
-                                         familyId: familyId,
-                                         choreId: choreId,
-                                         memberId: memberId)
+            let url = try await StorageService.shared.uploadChorePhoto(
+                photo,
+                choreId: choreId,
+                completionId: completionId
+            )
+            return url.absoluteString
         }
         if chore.photoRequired { throw ChoreFlowError.photoRequired }
         return nil
     }
 
     private func writeCompletion(chore: Chore,
+                                 member: Member,
                                  familyId: String,
-                                 choreId: String,
-                                 memberId: String,
-                                 photoUrl: String?) async throws {
+                                 photoUrl: String?) async throws -> ChoreCompletion {
+        guard let choreId = chore.id, let memberId = member.id else {
+            throw ChoreFlowError.generic
+        }
         let now = Date()
         let onTime = chore.isOnTime(completedAt: now)
         let points = chore.pointsAwarded(completedAt: now)
@@ -217,6 +229,10 @@ final class ChoreService {
             throw mapError(error)
         }
         await MainActor.run { isLoading = false }
+        var stamped = completion
+        stamped.id = completionId
+        stamped.completedAt = Date()
+        return stamped
     }
 
     private func runCompletionTransaction(familyId: String,
@@ -258,21 +274,6 @@ final class ChoreService {
         local.id = completionId
         local.completedAt = Date()
         await MainActor.run { self.todayCompletions.append(local) }
-    }
-
-    private func uploadPhoto(_ photo: UIImage,
-                             familyId: String,
-                             choreId: String,
-                             memberId: String) async throws -> String {
-        guard let data = photo.jpegData(compressionQuality: 0.8) else { throw ChoreFlowError.generic }
-        let dateKey = Self.todayKey()
-        let path = "families/\(familyId)/chores/\(choreId)/completions/\(dateKey)_\(memberId).jpg"
-        let ref = Storage.storage().reference(withPath: path)
-        let metadata = StorageMetadata()
-        metadata.contentType = "image/jpeg"
-        _ = try await ref.putDataAsync(data, metadata: metadata)
-        let url = try await ref.downloadURL()
-        return url.absoluteString
     }
 
     // MARK: - Today queries

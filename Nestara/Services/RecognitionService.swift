@@ -1,0 +1,104 @@
+import Foundation
+import FirebaseAuth
+import FirebaseFirestore
+
+enum StreakOutcome: Sendable {
+    case unchanged
+    case set(Int)
+}
+
+extension StreakOutcome: Equatable {
+    nonisolated static func == (lhs: StreakOutcome, rhs: StreakOutcome) -> Bool {
+        switch (lhs, rhs) {
+        case (.unchanged, .unchanged): return true
+        case (.set(let lhsValue), .set(let rhsValue)): return lhsValue == rhsValue
+        default: return false
+        }
+    }
+}
+
+@Observable
+final class RecognitionService {
+    static let shared = RecognitionService()
+
+    private init() {}
+
+    // MARK: - Pure streak math
+
+    static func nextStreak(currentStreak: Int,
+                           lastStreakDate: Date?,
+                           completionDate: Date,
+                           calendar: Calendar = .current) -> StreakOutcome {
+        let today = calendar.startOfDay(for: completionDate)
+        guard let last = lastStreakDate else {
+            return .set(1)
+        }
+        let lastDay = calendar.startOfDay(for: last)
+        if lastDay == today { return .unchanged }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+           lastDay == yesterday {
+            return .set(currentStreak + 1)
+        }
+        return .set(1)
+    }
+
+    static func resetIfStale(currentStreak: Int,
+                             lastStreakDate: Date?,
+                             now: Date = Date(),
+                             calendar: Calendar = .current) -> Int? {
+        guard let last = lastStreakDate else { return nil }
+        guard currentStreak > 0 else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let lastDay = calendar.startOfDay(for: last)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return nil }
+        if lastDay < yesterday {
+            return 0
+        }
+        return nil
+    }
+
+    // MARK: - Wire-in
+
+    func updateStreak(for memberId: String,
+                      after completion: ChoreCompletion) async throws {
+        guard completion.onTime else { return }
+        guard let familyId = FamilyService.shared.currentFamily?.id else { return }
+        let firestore = Firestore.firestore()
+        let memberRef = firestore.collection("families/\(familyId)/members")
+            .document(memberId)
+        let snap = try await memberRef.getDocument()
+        let data = snap.data() ?? [:]
+        let current = data["streakCount"] as? Int ?? 0
+        let last = (data["lastStreakDate"] as? Timestamp)?.dateValue()
+        let completionDate = completion.completedAt ?? Date()
+        let outcome = Self.nextStreak(
+            currentStreak: current,
+            lastStreakDate: last,
+            completionDate: completionDate
+        )
+        switch outcome {
+        case .unchanged:
+            return
+        case .set(let value):
+            try await memberRef.updateData([
+                "streakCount": value,
+                "lastStreakDate": Timestamp(date: Calendar.current.startOfDay(for: completionDate))
+            ])
+        }
+    }
+
+    func evaluateOwnStreakOnAppOpen() async {
+        guard let familyId = FamilyService.shared.currentFamily?.id,
+              let uid = Auth.auth().currentUser?.uid else { return }
+        let firestore = Firestore.firestore()
+        let memberRef = firestore.collection("families/\(familyId)/members")
+            .document(uid)
+        guard let snap = try? await memberRef.getDocument(),
+              let data = snap.data() else { return }
+        let current = data["streakCount"] as? Int ?? 0
+        let last = (data["lastStreakDate"] as? Timestamp)?.dateValue()
+        if let newValue = Self.resetIfStale(currentStreak: current, lastStreakDate: last) {
+            try? await memberRef.updateData(["streakCount": newValue])
+        }
+    }
+}

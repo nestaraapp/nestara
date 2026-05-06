@@ -23,7 +23,10 @@ struct MemberCardView: View {
 
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: 4) {
+                if member.streakCount > 0 {
+                    StreakBadgeView(streak: member.streakCount)
+                }
                 Text("\(member.points)")
                     .font(.fraunces(15, weight: .medium))
                     .foregroundStyle(Color.brandNavy)

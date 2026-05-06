@@ -130,7 +130,19 @@ struct TaskDetailView: View {
 
     private var completionsBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("RECENT COMPLETIONS")
+            HStack {
+                sectionLabel("RECENT COMPLETIONS")
+                Spacer()
+                if hasAnyPhoto {
+                    NavigationLink {
+                        TaskPhotoGalleryView(chore: chore)
+                    } label: {
+                        Text("View photos")
+                            .font(.dmSans(12, weight: .medium))
+                            .foregroundStyle(Color.brandNavy)
+                    }
+                }
+            }
             if loadingCompletions {
                 ProgressView().tint(Color.brandNavy)
             } else if recentCompletions.isEmpty {
@@ -145,6 +157,10 @@ struct TaskDetailView: View {
                 }
             }
         }
+    }
+
+    private var hasAnyPhoto: Bool {
+        recentCompletions.contains { ($0.photoUrl ?? "").isEmpty == false }
     }
 
     private func completionRow(_ completion: ChoreCompletion) -> some View {

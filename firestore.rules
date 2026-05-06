@@ -105,6 +105,19 @@ service cloud.firestore {
         // when a parent instantiates a chore from the template.
         allow update: if isFamilyParent(familyId);
       }
+
+      // ---------- /families/{id}/activity ----------
+
+      match /activity/{activityId} {
+        // Read: family members.
+        allow read: if isFamilyMember(familyId);
+        // Create: any family member as themselves. Locked further in Step 20
+        // when Cloud Functions take over.
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.userId == request.auth.uid;
+        // Activity is immutable from the client.
+        allow update, delete: if false;
+      }
     }
   }
 }

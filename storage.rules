@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /families/{familyId}/chores/{choreId}/completions/{file} {
+      function isFamilyMember() {
+        return request.auth != null &&
+          firestore.exists(
+            /databases/(default)/documents/families/$(familyId)/members/$(request.auth.uid)
+          );
+      }
+
+      // Family members can view completion photos.
+      allow read: if isFamilyMember();
+      // Writes are gated by the matching Firestore completion rule
+      // (chore.assignedTo or family parent).
+      allow write: if isFamilyMember();
+    }
+  }
+}
