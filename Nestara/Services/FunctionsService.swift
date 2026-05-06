@@ -42,6 +42,16 @@ final class FunctionsService {
         if let body { payload["body"] = body }
         _ = try await callable.call(payload)
     }
+
+    func generateAgendaPreview(memberId: String) async throws -> String {
+        let callable = functions.httpsCallable("generateAgendaPreview")
+        let result = try await callable.call(["memberId": memberId])
+        guard let dict = result.data as? [String: Any],
+              let html = dict["html"] as? String else {
+            throw FunctionsCallError.malformedResponse
+        }
+        return html
+    }
 }
 
 enum FunctionsCallError: LocalizedError {

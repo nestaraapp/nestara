@@ -4,7 +4,8 @@
   "description": "Cloud Functions for Nestara",
   "scripts": {
     "lint": "eslint --ext .js,.ts .",
-    "build": "tsc",
+    "build": "tsc && npm run copy:templates",
+    "copy:templates": "mkdir -p lib/templates && cp src/templates/weekly.html src/templates/weekly.txt lib/templates/",
     "build:watch": "tsc --watch",
     "serve": "npm run build && firebase emulators:start --only functions",
     "shell": "npm run build && firebase functions:shell",
@@ -19,9 +20,12 @@
   "dependencies": {
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.1.0",
+    "handlebars": "^4.7.9",
+    "luxon": "^3.7.2",
     "resend": "^4.8.0"
   },
   "devDependencies": {
+    "@types/luxon": "^3.7.1",
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "eslint": "^8.57.0",

@@ -60,9 +60,11 @@ struct TasksView: View {
         var tomorrowList: [Chore] = []
         var thisWeek: [Chore] = []
         for chore in visibleChores {
-            if chore.isDueToday(now: now, calendar: cal) {
+            let dueToday = chore.isDueToday(now: now, calendar: cal)
+            let dueTomorrow = chore.isDueToday(now: tomorrow, calendar: cal)
+            if dueToday {
                 today.append(chore)
-            } else if chore.isDueToday(now: tomorrow, calendar: cal) {
+            } else if dueTomorrow {
                 tomorrowList.append(chore)
             } else {
                 thisWeek.append(chore)
@@ -236,9 +238,11 @@ struct TasksView: View {
     private func sectionView(label: String, chores: [Chore]) -> some View {
         let counts = countsFor(chores)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(label)
-                .font(.fraunces(14, weight: .medium))
-                .foregroundStyle(Color.brandNavy)
+            if label != "Today" {
+                Text(label)
+                    .font(.fraunces(14, weight: .medium))
+                    .foregroundStyle(Color.brandNavy)
+            }
             Text("\(counts.todo) to do · \(counts.done) done")
                 .font(.fraunces(11, weight: .light).italic())
                 .foregroundStyle(Color.slateSoft)
@@ -264,6 +268,7 @@ struct TasksView: View {
             assignee: assigneeMember,
             isCompleted: isDone,
             isCompleting: isCompleting,
+            isDueToday: chore.isDueToday(),
             onToggle: { handleCheckTap(chore) },
             onTap: {
                 if let id = chore.id { path.append(.detail(id)) }
@@ -289,6 +294,7 @@ struct TasksView: View {
 
     private func handleCheckTap(_ chore: Chore) {
         guard let uid = auth.currentUser?.id else { return }
+        guard chore.isDueToday() else { return }
         if chore.assignedTo != uid && role == .parent {
             pendingDelegateChore = chore
             return

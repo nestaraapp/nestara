@@ -99,6 +99,7 @@ struct ProfileMenuView: View {
         VStack(spacing: 4) {
             link(icon: "trophy", label: "Recognition") { onSelect(.recognition) }
             link(icon: "person.2", label: "Circle") { onSelect(.circle) }
+            link(icon: "envelope", label: "Weekly email") { onSelect(.emailPrefs) }
             link(icon: "gearshape", label: "App settings") { onSelect(.settings) }
         }
     }

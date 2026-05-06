@@ -5,6 +5,7 @@ struct TaskRowView: View {
     let assignee: Member?
     let isCompleted: Bool
     let isCompleting: Bool
+    let isDueToday: Bool
     let onToggle: () -> Void
     let onTap: () -> Void
 
@@ -32,26 +33,37 @@ struct TaskRowView: View {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private var checkButton: some View {
-        Button(action: onToggle) {
-            ZStack {
-                Circle()
-                    .fill(isCompleted ? Color.brandSage : Color.surfaceCreamSoft)
-                    .frame(width: 22, height: 22)
-                Circle()
-                    .stroke(isCompleted ? Color.brandSage : Color.line, lineWidth: 1)
-                    .frame(width: 22, height: 22)
-                if isCompleted {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.brandCream)
+        if isDueToday {
+            Button(action: onToggle) {
+                ZStack {
+                    Circle()
+                        .fill(isCompleted ? Color.brandSage : Color.surfaceCreamSoft)
+                        .frame(width: 22, height: 22)
+                    Circle()
+                        .stroke(isCompleted ? Color.brandSage : Color.line, lineWidth: 1)
+                        .frame(width: 22, height: 22)
+                    if isCompleted {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.brandCream)
+                    }
                 }
+                .scaleEffect(isCompleting ? 0.85 : 1)
+                .animation(.easeOut(duration: 0.3), value: isCompleted)
+                .animation(.easeOut(duration: 0.18), value: isCompleting)
             }
-            .scaleEffect(isCompleting ? 0.85 : 1)
-            .animation(.easeOut(duration: 0.3), value: isCompleted)
-            .animation(.easeOut(duration: 0.18), value: isCompleting)
+            .buttonStyle(.plain)
+        } else {
+            Circle()
+                .fill(Color.clear)
+                .overlay(
+                    Circle()
+                        .stroke(Color.lineSoft, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                )
+                .frame(width: 22, height: 22)
         }
-        .buttonStyle(.plain)
     }
 
     private var titleRow: some View {

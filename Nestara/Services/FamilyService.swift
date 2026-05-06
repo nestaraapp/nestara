@@ -345,6 +345,27 @@ final class FamilyService {
         }
     }
 
+    func updateEmailPrefs(memberId: String, to prefs: EmailPrefs) async throws {
+        guard let familyId = currentFamily?.id else { throw FamilyFlowError.generic }
+        do {
+            isLoading = true
+            errorMessage = nil
+            let memberRef = Firestore.firestore()
+                .collection("families")
+                .document(familyId)
+                .collection("members")
+                .document(memberId)
+            let payload = try Firestore.Encoder().encode(prefs)
+            try await memberRef.updateData(["emailPrefs": payload])
+            isLoading = false
+        } catch {
+            isLoading = false
+            let mapped = mapError(error)
+            errorMessage = mapped.localizedDescription
+            throw mapped
+        }
+    }
+
     func assignNextAvailableColor() -> String {
         let taken = Set(members.compactMap { $0.color })
         return nextAvailableColor(taken: taken)

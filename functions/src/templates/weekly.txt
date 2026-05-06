@@ -1,0 +1,52 @@
+NESTARA · {{weekLabel}}
+
+Here's your week, {{name}}.
+{{intro}}
+{{#if sectionsEnabled.days}}
+{{#if days.length}}
+
+DAYS
+{{#each days}}
+
+{{this.label}}
+{{#each this.events}}
+  {{this.timeText}}  {{this.title}}
+{{/each}}
+{{#each this.chores}}
+  {{this.dueText}}  {{this.title}}
+{{/each}}
+{{/each}}
+{{else}}
+
+A quiet week ahead — nothing on your days.
+{{/if}}
+{{/if}}
+{{#if sectionsEnabled.lists}}
+{{#if items.length}}
+
+LISTS
+{{#each items}}
+- {{this.title}} ({{this.listName}}, {{this.dueText}})
+{{/each}}
+{{/if}}
+{{/if}}
+
+RECOGNITION
+{{points}} points this month{{#if rank}} · rank {{rank}} of {{leaderboardSize}}{{/if}}
+{{#if badges.length}}
+Badges this week:
+{{#each badges}}- {{this.emoji}} {{this.name}}
+{{/each}}{{/if}}
+{{#if sectionsEnabled.flow}}
+{{#if activity.length}}
+
+FAMILY FLOW
+{{#each activity}}
+- {{this.message}} ({{this.timeText}})
+{{/each}}
+{{/if}}
+{{/if}}
+
+Where home life flows.
+
+Manage your weekly email: {{unsubscribeUrl}}

@@ -136,40 +136,50 @@ struct RecurrenceRule: Equatable {
                             calendar: Calendar,
                             endLimit: Date,
                             cap: Int) -> [Date] {
-        var occurrences: [Date] = []
-        let timeOfDay = calendar.dateComponents([.hour, .minute, .second], from: start)
         let weekdayValues: [Int] = byDay.isEmpty
             ? [calendar.component(.weekday, from: start)]
             : byDay.sorted().map(\.calendarValue)
+        let startWeekday = calendar.component(.weekday, from: start)
+        let weekStep = max(1, interval) * 7
 
-        guard let initialWeekStart = calendar.dateInterval(of: .weekOfYear, for: start)?.start else {
-            return []
-        }
-        var weekCursor = initialWeekStart
-
-        outer: for _ in 0..<cap {
-            for weekdayValue in weekdayValues {
-                var components = calendar.dateComponents(
-                    [.weekOfYear, .yearForWeekOfYear],
-                    from: weekCursor
-                )
-                components.weekday = weekdayValue
-                components.hour = timeOfDay.hour
-                components.minute = timeOfDay.minute
-                components.second = timeOfDay.second
-
-                guard let candidate = calendar.date(from: components) else { continue }
-                if candidate < start { continue }
-                if candidate > endLimit { break outer }
-                occurrences.append(candidate)
-                if let count, occurrences.count >= count { break outer }
+        var seeds: [Date] = []
+        for weekdayValue in weekdayValues {
+            var offset = weekdayValue - startWeekday
+            if offset < 0 { offset += 7 }
+            if let seed = calendar.date(byAdding: .day, value: offset, to: start) {
+                seeds.append(seed)
             }
-            guard let nextWeek = calendar.date(byAdding: .weekOfYear,
-                                                value: interval,
-                                                to: weekCursor) else { break }
-            weekCursor = nextWeek
-            if weekCursor > endLimit { break }
         }
+        seeds.sort()
+
+        var occurrences: [Date] = []
+        var pointer = 0
+        var perSeedIndex = Array(repeating: 0, count: seeds.count)
+
+        for _ in 0..<cap {
+            if seeds.isEmpty { break }
+            let nextCandidates: [Date] = seeds.indices.compactMap { idx in
+                let stepCount = perSeedIndex[idx]
+                return calendar.date(byAdding: .day,
+                                     value: stepCount * weekStep,
+                                     to: seeds[idx])
+            }
+            if nextCandidates.isEmpty { break }
+            let minDate = nextCandidates.min() ?? nextCandidates[0]
+            if minDate > endLimit { break }
+            occurrences.append(minDate)
+            if let count, occurrences.count >= count { break }
+            for idx in seeds.indices {
+                if let candidate = calendar.date(byAdding: .day,
+                                                  value: perSeedIndex[idx] * weekStep,
+                                                  to: seeds[idx]),
+                   candidate == minDate {
+                    perSeedIndex[idx] += 1
+                }
+            }
+            pointer += 1
+        }
+        _ = pointer
         return occurrences
     }
 

@@ -13,6 +13,12 @@ struct TaskEditView: View {
         case custom = "Custom"
     }
 
+    enum CustomFrequency: String, CaseIterable, Hashable {
+        case days
+        case weeks
+        case months
+    }
+
     let mode: Mode
     let onSaved: () -> Void
 
@@ -26,7 +32,9 @@ struct TaskEditView: View {
     @State private var assignedTo: String = ""
     @State private var recurrencePreset: RecurrencePreset = .daily
     @State private var weeklyDays: Set<RecurrenceRule.Weekday> = []
-    @State private var customRRule: String = ""
+    @State private var customInterval: Int = 2
+    @State private var customFrequency: CustomFrequency = .weeks
+    @State private var customDays: Set<RecurrenceRule.Weekday> = []
     @State private var dueTime: Date = Self.defaultDueTime()
     @State private var points: Int = 10
     @State private var photoRequired: Bool = false
@@ -205,16 +213,64 @@ struct TaskEditView: View {
     }
 
     private var customField: some View {
-        TextField("", text: $customRRule,
-                  prompt: Text("FREQ=WEEKLY;BYDAY=MO,TH").foregroundColor(.slateSoft))
-            .font(.dmSans(12))
-            .foregroundStyle(Color.brandNavy)
-            .padding(.bottom, 6)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Color.line).frame(height: 1)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Text("Every")
+                    .font(.dmSans(13))
+                    .foregroundStyle(Color.brandNavy)
+                Stepper(value: $customInterval, in: 1...30) {
+                    Text("\(customInterval)")
+                        .font(.fraunces(16, weight: .light))
+                        .foregroundStyle(Color.brandNavy)
+                }
+                .labelsHidden()
+                Picker("", selection: $customFrequency) {
+                    ForEach(CustomFrequency.allCases, id: \.self) { freq in
+                        Text(customInterval == 1 ? singularLabel(freq) : freq.rawValue)
+                            .tag(freq)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(Color.brandNavy)
+                Spacer()
             }
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.characters)
+            if customFrequency == .weeks {
+                Text("On these days")
+                    .font(.dmSans(11, weight: .medium))
+                    .tracking(2)
+                    .foregroundStyle(Color.brandGold)
+                customDayPicker
+            }
+        }
+    }
+
+    private var customDayPicker: some View {
+        HStack(spacing: 6) {
+            ForEach(RecurrenceRule.Weekday.allCases, id: \.self) { day in
+                let active = customDays.contains(day)
+                Button {
+                    if active { customDays.remove(day) } else { customDays.insert(day) }
+                } label: {
+                    Text(weekdayLetter(day))
+                        .font(.dmSans(12, weight: .medium))
+                        .foregroundStyle(active ? Color.brandCream : Color.brandNavy)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            Circle().fill(active ? Color.brandNavy : Color.surfacePaper)
+                        )
+                        .overlay(Circle().stroke(Color.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func singularLabel(_ frequency: CustomFrequency) -> String {
+        switch frequency {
+        case .days: return "day"
+        case .weeks: return "week"
+        case .months: return "month"
+        }
     }
 
     private var dueTimeBlock: some View {
@@ -318,7 +374,8 @@ struct TaskEditView: View {
     private func hydrateRecurrence(_ rrule: String) {
         guard let rule = RecurrenceRule.parse(rrule) else {
             recurrencePreset = .custom
-            customRRule = rrule
+            customFrequency = .weeks
+            customInterval = 2
             return
         }
         let weekdays: Set<RecurrenceRule.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
@@ -330,9 +387,19 @@ struct TaskEditView: View {
         case .weekly where rule.interval == 1:
             recurrencePreset = .weekly
             weeklyDays = Set(rule.byDay)
-        default:
+        case .daily:
             recurrencePreset = .custom
-            customRRule = rrule
+            customFrequency = .days
+            customInterval = max(1, rule.interval)
+        case .weekly:
+            recurrencePreset = .custom
+            customFrequency = .weeks
+            customInterval = max(1, rule.interval)
+            customDays = Set(rule.byDay)
+        case .monthly:
+            recurrencePreset = .custom
+            customFrequency = .months
+            customInterval = max(1, rule.interval)
         }
     }
 
@@ -356,9 +423,17 @@ struct TaskEditView: View {
             let codes = weeklyDays.sorted().map(\.rawValue).joined(separator: ",")
             return "FREQ=WEEKLY;BYDAY=\(codes)"
         case .custom:
-            let trimmed = customRRule.trimmingCharacters(in: .whitespaces)
-            guard !trimmed.isEmpty, RecurrenceRule.parse(trimmed) != nil else { return nil }
-            return trimmed
+            let interval = max(1, customInterval)
+            switch customFrequency {
+            case .days:
+                return "FREQ=DAILY;INTERVAL=\(interval)"
+            case .weeks:
+                guard !customDays.isEmpty else { return nil }
+                let codes = customDays.sorted().map(\.rawValue).joined(separator: ",")
+                return "FREQ=WEEKLY;INTERVAL=\(interval);BYDAY=\(codes)"
+            case .months:
+                return "FREQ=MONTHLY;INTERVAL=\(interval)"
+            }
         }
     }
 

@@ -6,6 +6,7 @@ struct HomeView: View {
         case recognition
         case settings
         case activity
+        case emailPrefs
     }
 
     @State private var viewModel = HomeViewModel()
@@ -126,35 +127,53 @@ struct HomeView: View {
 
     private var statsRow: some View {
         HStack(spacing: 12) {
-            statCard(label: "TASKS", number: viewModel.taskCount, hint: "due today")
-            statCard(label: "ITEMS", number: viewModel.openItemsCount, hint: "open")
-            statCard(label: "POINTS", number: viewModel.myMonthlyPoints, hint: "this month")
+            statCard(label: "TASKS",
+                     number: viewModel.taskCount,
+                     hint: "due today") {
+                tabRouter.selection = .tasks
+            }
+            statCard(label: "ITEMS",
+                     number: viewModel.openItemsCount,
+                     hint: "open") {
+                tabRouter.selection = .lists
+            }
+            statCard(label: "POINTS",
+                     number: viewModel.myMonthlyPoints,
+                     hint: "this month") {
+                path.append(.recognition)
+            }
         }
     }
 
-    private func statCard(label: String, number: Int, hint: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.dmSans(10, weight: .medium))
-                .tracking(1.5)
-                .foregroundStyle(Color.brandGold)
-            Text("\(number)")
-                .font(.fraunces(28, weight: .light))
-                .foregroundStyle(Color.brandNavy)
-            Text(hint)
-                .font(.dmSans(10))
-                .foregroundStyle(Color.slate)
+    private func statCard(label: String,
+                          number: Int,
+                          hint: String,
+                          action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(label)
+                    .font(.dmSans(10, weight: .medium))
+                    .tracking(1.5)
+                    .foregroundStyle(Color.brandGold)
+                Text("\(number)")
+                    .font(.fraunces(28, weight: .light))
+                    .foregroundStyle(Color.brandNavy)
+                Text(hint)
+                    .font(.dmSans(10))
+                    .foregroundStyle(Color.slate)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.surfacePaper)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.lineSoft, lineWidth: 1)
+            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.surfacePaper)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.lineSoft, lineWidth: 1)
-        )
+        .buttonStyle(.plain)
     }
 
     // MARK: - Today's days
@@ -326,6 +345,8 @@ struct HomeView: View {
                             subtitle: "Family settings will live here.")
         case .activity:
             ActivityFeedView()
+        case .emailPrefs:
+            EmailPreferencesView()
         }
     }
 

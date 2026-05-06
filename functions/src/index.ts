@@ -11,6 +11,12 @@ import { dueDateOnDay, pointsAwarded, todayKey, tsFromDate } from "./util";
 initializeApp();
 const db = getFirestore();
 
+export {
+    generateAgendaPreview,
+    manageEmailPrefs,
+    weeklyEmailDispatcher,
+} from "./weeklyEmail";
+
 // region: us-central1 by default. SendGrid env vars resolved per-function.
 
 // ---------------- awardPointsForCompletion ----------------
