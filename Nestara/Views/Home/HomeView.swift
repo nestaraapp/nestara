@@ -5,62 +5,70 @@ struct HomeView: View {
         case circle
         case recognition
         case settings
+        case activity
     }
 
-    @State private var auth = AuthService.shared
+    @State private var viewModel = HomeViewModel()
     @State private var family = FamilyService.shared
+    @State private var auth = AuthService.shared
+    @State private var tabRouter = TabRouter.shared
+
     @State private var path: [Route] = []
     @State private var showProfile = false
+    @State private var showQuickAdd = false
+    @State private var showCreateEvent = false
 
-    private var currentMember: Member? {
-        guard let uid = auth.currentUser?.id else { return nil }
-        return family.members.first { $0.id == uid }
+    private var canAddTasks: Bool {
+        guard let role = viewModel.currentMember?.role else { return false }
+        return PermissionGate.can(.createChore, as: role)
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            ZStack {
+            ZStack(alignment: .bottomTrailing) {
                 Color.brandCream.ignoresSafeArea()
-
-                VStack(alignment: .leading, spacing: 32) {
-                    topBar
-                    greetingBlock
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 28)
-                .padding(.top, 8)
+                scrollContent
+                fab
+                    .padding(.trailing, 22)
+                    .padding(.bottom, 22)
             }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .circle:
-                    CircleView()
-                case .recognition:
-                    RecognitionView()
-                case .settings:
-                    placeholderView(title: "Settings",
-                                    subtitle: "Family settings will live here.")
-                }
-            }
+            .navigationDestination(for: Route.self, destination: destinationView)
         }
         .tint(Color.brandNavy)
-        .sheet(isPresented: $showProfile) {
-            ProfileMenuView { destination in
-                showProfile = false
-                Task {
-                    try? await Task.sleep(for: .milliseconds(220))
-                    path.append(destination)
-                }
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
+        .task(id: family.currentFamily?.id) { warmEventsListener() }
+        .sheet(isPresented: $showProfile) { profileSheet }
+        .sheet(isPresented: $showQuickAdd) { quickAddSheet }
+        .sheet(isPresented: $showCreateEvent) {
+            EventEditView(mode: .create(start: Date()))
         }
     }
+
+    // MARK: - Scroll content
+
+    private var scrollContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                topBar
+                greetingBlock
+                heroCard
+                statsRow
+                todaysDaysSection
+                familyFlowSection
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 110)
+        }
+        .refreshable { await viewModel.refresh() }
+    }
+
+    // MARK: - Top bar
 
     private var topBar: some View {
         HStack {
             Spacer()
             Button { showProfile = true } label: {
-                if let member = currentMember {
+                if let member = viewModel.currentMember {
                     AvatarView(member: member, size: .medium)
                 } else {
                     AvatarView(initial: "?", color: Color.brandNavy, size: .medium)
@@ -70,26 +78,254 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Greeting
+
     private var greetingBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(timeOfDayGreeting)
-                .font(.fraunces(15, weight: .light).italic())
-                .foregroundStyle(Color.slate)
-            Text("Your home is in flow.")
+        VStack(alignment: .leading, spacing: 0) {
+            Text(viewModel.greeting)
                 .font(.fraunces(28, weight: .light))
+                .foregroundStyle(Color.brandNavy)
+            Text(viewModel.firstName + ".")
+                .font(.fraunces(28, weight: .light).italic())
                 .foregroundStyle(Color.brandNavy)
         }
     }
 
-    private var timeOfDayGreeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        let trimmed = currentMember?.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let firstName = trimmed?.split(separator: " ").first.map(String.init) ?? "there"
-        switch hour {
-        case 5..<12: return "Good morning, \(firstName)."
-        case 12..<17: return "Good afternoon, \(firstName)."
-        case 17..<22: return "Good evening, \(firstName)."
-        default: return "Hello, \(firstName)."
+    // MARK: - Hero card
+
+    private var heroCard: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.surfacePaper)
+            RadialGradient(
+                colors: [Color.goldPale.opacity(0.55), Color.goldPale.opacity(0)],
+                center: UnitPoint(x: 0.95, y: 0.05),
+                startRadius: 4,
+                endRadius: 220
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            VStack(alignment: .leading, spacing: 8) {
+                Text("TODAY")
+                    .font(.dmSans(11, weight: .medium))
+                    .tracking(2)
+                    .foregroundStyle(Color.brandGold)
+                Text(viewModel.rotatingMicrocopy)
+                    .font(.fraunces(19, weight: .light))
+                    .foregroundStyle(Color.brandNavy)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(20)
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.lineSoft, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Stats row
+
+    private var statsRow: some View {
+        HStack(spacing: 12) {
+            statCard(label: "TASKS", number: viewModel.taskCount, hint: "due today")
+            statCard(label: "ITEMS", number: viewModel.openItemsCount, hint: "open")
+            statCard(label: "POINTS", number: viewModel.myMonthlyPoints, hint: "this month")
+        }
+    }
+
+    private func statCard(label: String, number: Int, hint: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.dmSans(10, weight: .medium))
+                .tracking(1.5)
+                .foregroundStyle(Color.brandGold)
+            Text("\(number)")
+                .font(.fraunces(28, weight: .light))
+                .foregroundStyle(Color.brandNavy)
+            Text(hint)
+                .font(.dmSans(10))
+                .foregroundStyle(Color.slate)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.surfacePaper)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.lineSoft, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Today's days
+
+    @ViewBuilder
+    private var todaysDaysSection: some View {
+        let evs = viewModel.todaysEvents
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader(title: "TODAY'S DAYS",
+                          seeAll: { tabRouter.selection = .days })
+            if evs.isEmpty {
+                Text("Nothing on today.")
+                    .font(.fraunces(13, weight: .light).italic())
+                    .foregroundStyle(Color.slate)
+                    .padding(.vertical, 6)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(Array(evs.prefix(4))) { event in
+                        eventRow(event)
+                    }
+                }
+            }
+        }
+    }
+
+    private func eventRow(_ event: Event) -> some View {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        let timeText = event.isAllDay ? "All day" : formatter.string(from: event.start)
+        return HStack(spacing: 12) {
+            Text(timeText)
+                .font(.fraunces(13, weight: .light))
+                .foregroundStyle(Color.brandNavy)
+                .frame(width: 76, alignment: .leading)
+            Text(event.title)
+                .font(.dmSans(13))
+                .foregroundStyle(Color.brandNavy)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.surfacePaper)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.lineSoft, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Family flow
+
+    @ViewBuilder
+    private var familyFlowSection: some View {
+        let recent = viewModel.recentActivity
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader(title: "FAMILY FLOW",
+                          seeAll: { path.append(.activity) })
+            if recent.isEmpty {
+                Text("Nothing's flowed yet.")
+                    .font(.fraunces(13, weight: .light).italic())
+                    .foregroundStyle(Color.slate)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(recent) { event in
+                        ActivityRowView(event: event, member: memberFor(event))
+                    }
+                }
+            }
+        }
+    }
+
+    private func memberFor(_ event: ActivityEvent) -> Member? {
+        family.members.first { $0.id == event.userId }
+    }
+
+    // MARK: - Section header
+
+    private func sectionHeader(title: String, seeAll: @escaping () -> Void) -> some View {
+        HStack {
+            Text(title)
+                .font(.dmSans(11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(Color.brandGold)
+            Spacer()
+            Button(action: seeAll) {
+                Text("See all")
+                    .font(.dmSans(12, weight: .medium))
+                    .foregroundStyle(Color.brandNavy)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: - FAB
+
+    private var fab: some View {
+        Button { showQuickAdd = true } label: {
+            Image(systemName: "plus")
+                .font(.fraunces(26, weight: .light))
+                .foregroundStyle(Color.brandCream)
+                .frame(width: 56, height: 56)
+                .background(Circle().fill(Color.brandNavy))
+                .shadow(color: Color.brandNavy.opacity(0.18), radius: 14, x: 0, y: 8)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Sheets
+
+    private var profileSheet: some View {
+        ProfileMenuView { destination in
+            showProfile = false
+            Task {
+                try? await Task.sleep(for: .milliseconds(220))
+                path.append(destination)
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var quickAddSheet: some View {
+        QuickAddSheet(
+            canAddTasks: canAddTasks,
+            onPickDay: {
+                dismissQuickAddThen { showCreateEvent = true }
+            },
+            onPickTask: {
+                dismissQuickAddThen {
+                    tabRouter.selection = .tasks
+                    tabRouter.openTasksChooser = true
+                }
+            },
+            onPickListItem: {
+                dismissQuickAddThen { tabRouter.selection = .lists }
+            },
+            onPickShopping: {
+                dismissQuickAddThen {
+                    tabRouter.selection = .shop
+                    tabRouter.focusShopInput = true
+                }
+            }
+        )
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func dismissQuickAddThen(_ action: @escaping () -> Void) {
+        showQuickAdd = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            action()
+        }
+    }
+
+    // MARK: - Routes
+
+    @ViewBuilder
+    private func destinationView(for route: Route) -> some View {
+        switch route {
+        case .circle:
+            CircleView()
+        case .recognition:
+            RecognitionView()
+        case .settings:
+            placeholderView(title: "Settings",
+                            subtitle: "Family settings will live here.")
+        case .activity:
+            ActivityFeedView()
         }
     }
 
@@ -108,6 +344,20 @@ struct HomeView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Listener warming
+
+    private func warmEventsListener() {
+        guard let familyId = family.currentFamily?.id else { return }
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let start = cal.date(byAdding: .day, value: -7, to: today) ?? today
+        let end = cal.date(byAdding: .day, value: 30, to: today) ?? today
+        EventService.shared.startListening(
+            familyId: familyId,
+            range: DateInterval(start: start, end: end)
+        )
     }
 }
 

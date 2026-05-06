@@ -18,6 +18,7 @@ struct TasksView: View {
     @State private var auth = AuthService.shared
     @State private var family = FamilyService.shared
     @State private var choreService = ChoreService.shared
+    @State private var router = TabRouter.shared
 
     @State private var path: [Route] = []
     @State private var segment: Segment = .yours
@@ -101,6 +102,14 @@ struct TasksView: View {
         }
         .tint(Color.brandNavy)
         .task(id: family.currentFamily?.id) { startListening() }
+        .onChange(of: router.openTasksChooser) { _, newValue in
+            if newValue && canCreate {
+                showingChooser = true
+                router.openTasksChooser = false
+            } else if newValue {
+                router.openTasksChooser = false
+            }
+        }
         .sheet(isPresented: $showingChooser) {
             TaskCreateChooserSheet(
                 onLibrary: { closeChooserAndNavigate(to: .library) },

@@ -2,27 +2,21 @@ import SwiftUI
 import UIKit
 
 struct MainTabView: View {
-    enum Tab: Hashable {
-        case home
-        case days
-        case tasks
-        case lists
-        case shop
-    }
+    typealias Tab = NestaraTab
 
-    @State private var selection: Tab = .home
+    @State private var router = TabRouter.shared
 
     init() {
         Self.applyTabBarAppearance()
     }
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: $router.selection) {
             HomeView()
                 .tag(Tab.home)
                 .tabItem {
                     Label("Home",
-                          systemImage: selection == .home ? "house.fill" : "house")
+                          systemImage: router.selection == .home ? "house.fill" : "house")
                 }
             DaysView()
                 .tag(Tab.days)
@@ -37,7 +31,7 @@ struct MainTabView: View {
                 .tag(Tab.shop)
                 .tabItem {
                     Label("Shop",
-                          systemImage: selection == .shop ? "bag.fill" : "bag")
+                          systemImage: router.selection == .shop ? "bag.fill" : "bag")
                 }
         }
         .tint(Color.brandNavy)

@@ -4,6 +4,7 @@ struct ShopView: View {
     @State private var auth = AuthService.shared
     @State private var family = FamilyService.shared
     @State private var shop = ShoppingService.shared
+    @State private var router = TabRouter.shared
 
     @State private var newItemText: String = ""
     @State private var adding: Bool = false
@@ -43,6 +44,12 @@ struct ShopView: View {
             }
         }
         .task(id: family.currentFamily?.id) { startListening() }
+        .onChange(of: router.focusShopInput) { _, newValue in
+            if newValue {
+                inputFocused = true
+                router.focusShopInput = false
+            }
+        }
     }
 
     // MARK: - Header

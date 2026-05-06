@@ -71,15 +71,9 @@ struct ProfileMenuView: View {
 
     private var links: some View {
         VStack(spacing: 4) {
-            link(icon: "person.2", label: "Circle") {
-                onSelect(.circle)
-            }
-            link(icon: "trophy", label: "Recognition") {
-                onSelect(.recognition)
-            }
-            link(icon: "gearshape", label: "Settings") {
-                onSelect(.settings)
-            }
+            link(icon: "trophy", label: "Recognition") { onSelect(.recognition) }
+            link(icon: "person.2", label: "Circle") { onSelect(.circle) }
+            link(icon: "gearshape", label: "App settings") { onSelect(.settings) }
         }
     }
 
@@ -87,7 +81,7 @@ struct ProfileMenuView: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.system(size: 14, weight: .regular))
                     .foregroundStyle(Color.brandNavy)
                     .frame(width: 24, alignment: .center)
                 Text(label)
