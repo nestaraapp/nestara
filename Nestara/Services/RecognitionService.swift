@@ -124,6 +124,12 @@ final class RecognitionService {
                 "streakCount": value,
                 "lastStreakDate": Timestamp(date: Calendar.current.startOfDay(for: completionDate))
             ])
+            if [3, 7, 30].contains(value) {
+                await ActivityService.shared.recordStreakMilestone(
+                    memberId: memberId,
+                    days: value
+                )
+            }
         }
     }
 

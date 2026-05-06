@@ -45,6 +45,7 @@ struct RecognitionView: View {
                         currentUserId: auth.currentUser?.id
                     )
                     badgesPlaceholder
+                    activityLink
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 20)
@@ -62,6 +63,40 @@ struct RecognitionView: View {
                 .font(.fraunces(32, weight: .light))
                 .foregroundStyle(Color.brandNavy)
         }
+    }
+
+    private var activityLink: some View {
+        NavigationLink {
+            ActivityFeedView()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.brandGold)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Family flow")
+                        .font(.fraunces(15, weight: .light))
+                        .foregroundStyle(Color.brandNavy)
+                    Text("Recent recognitions across the circle")
+                        .font(.dmSans(11))
+                        .foregroundStyle(Color.slate)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.slateSoft)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.surfacePaper)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.lineSoft, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var badgesPlaceholder: some View {

@@ -174,7 +174,26 @@ final class ChoreService {
             chore: chore,
             completion: completion
         )
+        await checkPointsMilestones(memberId: memberId,
+                                    awarded: completion.pointsAwarded,
+                                    familyId: familyId)
         await BadgeService.shared.evaluate(memberId: memberId)
+    }
+
+    private func checkPointsMilestones(memberId: String,
+                                       awarded: Int,
+                                       familyId: String) async {
+        let firestore = Firestore.firestore()
+        let snap = try? await firestore.collection("families/\(familyId)/members")
+            .document(memberId).getDocument()
+        let total = snap?.data()?["points"] as? Int ?? 0
+        let prev = total - awarded
+        for threshold in [100, 500, 1_000] where prev < threshold && total >= threshold {
+            await ActivityService.shared.recordPointsMilestone(
+                memberId: memberId,
+                total: threshold
+            )
+        }
     }
 
     private func uploadPhotoIfNeeded(chore: Chore,

@@ -37,6 +37,64 @@ final class ActivityService {
         events = []
     }
 
+    func recordStreakMilestone(memberId: String, days: Int) async {
+        guard let familyId = FamilyService.shared.currentFamily?.id else { return }
+        let memberName = FamilyService.shared.members
+            .first { $0.id == memberId }?.displayName ?? "Someone"
+        let event = ActivityEvent(
+            id: nil,
+            type: "streak",
+            userId: memberId,
+            refId: nil,
+            message: "\(memberName) hit a \(days)-day streak",
+            timestamp: nil,
+            points: nil,
+            photoUrl: nil
+        )
+        await write(event)
+        _ = familyId
+    }
+
+    func recordPointsMilestone(memberId: String, total: Int) async {
+        let memberName = FamilyService.shared.members
+            .first { $0.id == memberId }?.displayName ?? "Someone"
+        let event = ActivityEvent(
+            id: nil,
+            type: "points",
+            userId: memberId,
+            refId: nil,
+            message: "\(memberName) reached \(total) points",
+            timestamp: nil,
+            points: total,
+            photoUrl: nil
+        )
+        await write(event)
+    }
+
+    func recordTopOfWeek(memberId: String) async {
+        let memberName = FamilyService.shared.members
+            .first { $0.id == memberId }?.displayName ?? "Someone"
+        let event = ActivityEvent(
+            id: nil,
+            type: "topOfWeek",
+            userId: memberId,
+            refId: nil,
+            message: "\(memberName) took MVP of the Week",
+            timestamp: nil,
+            points: nil,
+            photoUrl: nil
+        )
+        await write(event)
+    }
+
+    private func write(_ event: ActivityEvent) async {
+        guard let familyId = FamilyService.shared.currentFamily?.id else { return }
+        let firestore = Firestore.firestore()
+        guard let data = try? Firestore.Encoder().encode(event) else { return }
+        try? await firestore.collection("families/\(familyId)/activity")
+            .document().setData(data)
+    }
+
     func recordChoreCompletion(member: Member,
                                chore: Chore,
                                completion: ChoreCompletion) async {
