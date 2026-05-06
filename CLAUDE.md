@@ -289,6 +289,16 @@ Nestara/
 
 ---
 
+## 7.1 Starter content on first family
+
+When `FamilyService.createFamily` succeeds, the same atomic batch also seeds one
+"Yours" `TodoList` named "Errands" (icon `list.bullet`, accent `navy`) for the
+creator. This is intentional — the Lists tab feels stranded on first run without
+at least one list to ground it. A user can rename, archive, or delete it like
+any other list.
+
+---
+
 ## 8. Firestore Data Model
 
 ```

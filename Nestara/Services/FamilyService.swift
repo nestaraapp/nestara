@@ -120,9 +120,13 @@ final class FamilyService {
                 color: "navy"
             )
 
+            let starterList = Self.makeStarterList(creator: uid)
+            let starterListRef = familyRef.collection("todoLists").document()
+
             let batch = firestore.batch()
             try batch.setData(from: family, forDocument: familyRef)
             try batch.setData(from: member, forDocument: memberRef)
+            try batch.setData(from: starterList, forDocument: starterListRef)
             batch.setData(["currentFamilyId": familyRef.documentID],
                           forDocument: userRef,
                           merge: true)
@@ -353,6 +357,21 @@ final class FamilyService {
     }
 
     // MARK: - Optimistic state
+
+    private static func makeStarterList(creator uid: String) -> TodoList {
+        TodoList(
+            id: nil,
+            name: "Errands",
+            icon: "list.bullet",
+            accentColor: "navy",
+            kind: .yours,
+            createdBy: uid,
+            assignedTo: [],
+            sortOrder: 0,
+            createdAt: nil,
+            archived: false
+        )
+    }
 
     private func optimisticallyApplyCreated(familyId: String,
                                             family: Family,
