@@ -3,22 +3,24 @@ import SwiftUI
 struct DayView: View {
     @Bindable var viewModel: CalendarViewModel
     let events: [Event]
+    let chores: [Chore]
     let members: [Member]
     let onEventTap: (Event) -> Void
+    let onChoreTap: (Chore) -> Void
 
-    private var dayEvents: [Event] {
-        viewModel.eventsForDay(events, date: viewModel.selectedDate)
+    private var dayItems: [CalendarItem] {
+        viewModel.combinedItems(events: events, chores: chores, on: viewModel.selectedDate)
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                if dayEvents.isEmpty {
+                if dayItems.isEmpty {
                     emptyState
                 } else {
-                    ForEach(Array(dayEvents.enumerated()), id: \.offset) { _, event in
-                        Button { onEventTap(event) } label: {
-                            row(for: event)
+                    ForEach(dayItems) { item in
+                        Button { handleTap(item) } label: {
+                            row(for: item)
                         }
                         .buttonStyle(.plain)
                     }
@@ -43,25 +45,21 @@ struct DayView: View {
         .padding(.top, 40)
     }
 
-    private func row(for event: Event) -> some View {
+    private func row(for item: CalendarItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            timeColumn(event)
+            timeColumn(item)
             Rectangle()
-                .fill(barColor(event))
+                .fill(barColor(item))
                 .frame(width: 3)
                 .frame(maxHeight: .infinity)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(event.title)
+                    Text(item.title)
                         .font(.dmSans(13.5, weight: .medium))
                         .foregroundStyle(Color.brandNavy)
-                    if event.source != .manual {
-                        Image(systemName: "calendar.badge.clock")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Color.slate)
-                    }
+                    sourceIcon(item)
                 }
-                Text(subline(event))
+                Text(subline(item))
                     .font(.dmSans(11))
                     .foregroundStyle(Color.slate)
             }
@@ -80,8 +78,24 @@ struct DayView: View {
         )
     }
 
-    private func timeColumn(_ event: Event) -> some View {
-        if event.isAllDay {
+    @ViewBuilder
+    private func sourceIcon(_ item: CalendarItem) -> some View {
+        switch item.kind {
+        case .chore:
+            Image(systemName: "checkmark.circle")
+                .font(.system(size: 11))
+                .foregroundStyle(Color.brandGold)
+        case .event:
+            if item.isExternalSource {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.slate)
+            }
+        }
+    }
+
+    private func timeColumn(_ item: CalendarItem) -> some View {
+        if item.isAllDay {
             return AnyView(
                 Text("all day")
                     .font(.fraunces(11, weight: .medium).italic())
@@ -89,7 +103,7 @@ struct DayView: View {
                     .frame(width: 56, alignment: .leading)
             )
         }
-        let parts = timeParts(for: event.start)
+        let parts = timeParts(for: item.start)
         return AnyView(
             HStack(alignment: .top, spacing: 1) {
                 Text(parts.body)
@@ -114,20 +128,36 @@ struct DayView: View {
         return ("\(hour12):\(minStr)", suffix)
     }
 
-    private func barColor(_ event: Event) -> Color {
-        if event.assignedTo.isEmpty { return Color.brandNavy }
-        if let assigneeId = event.assignedTo.first,
+    private func barColor(_ item: CalendarItem) -> Color {
+        if item.assignedTo.isEmpty { return Color.brandNavy }
+        if let assigneeId = item.assignedTo.first,
            let member = members.first(where: { $0.id == assigneeId }) {
             return Color.member(member.color)
         }
         return Color.brandNavy
     }
 
-    private func subline(_ event: Event) -> String {
-        if event.assignedTo.isEmpty { return "Whole circle" }
-        let names = event.assignedTo.compactMap { id in
+    private func subline(_ item: CalendarItem) -> String {
+        let prefix = (item.kind == .chore) ? "Task · " : ""
+        if item.assignedTo.isEmpty { return "\(prefix)Whole circle" }
+        let names = item.assignedTo.compactMap { id in
             members.first(where: { $0.id == id })?.displayName
         }
-        return names.joined(separator: ", ")
+        return "\(prefix)\(names.joined(separator: ", "))"
+    }
+
+    private func handleTap(_ item: CalendarItem) {
+        switch item.kind {
+        case .event:
+            if let id = item.sourceEventId,
+               let event = events.first(where: { $0.id == id }) {
+                onEventTap(event)
+            }
+        case .chore:
+            if let id = item.sourceChoreId,
+               let chore = chores.first(where: { $0.id == id }) {
+                onChoreTap(chore)
+            }
+        }
     }
 }

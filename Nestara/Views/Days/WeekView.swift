@@ -3,8 +3,10 @@ import SwiftUI
 struct WeekView: View {
     @Bindable var viewModel: CalendarViewModel
     let events: [Event]
+    let chores: [Chore]
     let members: [Member]
     let onEventTap: (Event) -> Void
+    let onChoreTap: (Chore) -> Void
 
     private let hourHeight: CGFloat = 60
     private let timeAxisWidth: CGFloat = 48
@@ -92,47 +94,54 @@ struct WeekView: View {
         GeometryReader { geo in
             let columnWidth = max(0, (geo.size.width - timeAxisWidth) / 7)
             ZStack(alignment: .topLeading) {
-                ForEach(Array(visibleEvents().enumerated()), id: \.offset) { _, event in
-                    eventBlock(event, columnWidth: columnWidth)
+                ForEach(visibleItems()) { item in
+                    itemBlock(item, columnWidth: columnWidth)
                 }
             }
         }
     }
 
-    private func visibleEvents() -> [Event] {
+    private func visibleItems() -> [CalendarItem] {
         let cal = viewModel.calendar
         guard let interval = cal.dateInterval(of: .weekOfYear, for: viewModel.selectedDate)
         else { return [] }
-        return viewModel.filtered(events).filter {
-            !$0.isAllDay && interval.contains($0.start)
-        }
+        return viewModel
+            .combinedItems(events: events, chores: chores, in: interval)
+            .filter { !$0.isAllDay }
     }
 
-    private func eventBlock(_ event: Event, columnWidth: CGFloat) -> some View {
-        let dayIndex = weekIndex(for: event.start)
-        let startMinutes = minutesFromMidnight(event.start)
-        let durationMinutes = max(28, Int(event.end.timeIntervalSince(event.start) / 60))
-        let baseColor = blockColor(event)
-        let isFamily = event.assignedTo.isEmpty
+    private func itemBlock(_ item: CalendarItem, columnWidth: CGFloat) -> some View {
+        let dayIndex = weekIndex(for: item.start)
+        let startMinutes = minutesFromMidnight(item.start)
+        let durationMinutes = max(28, Int(item.end.timeIntervalSince(item.start) / 60))
+        let baseColor = blockColor(item)
+        let isFamily = item.assignedTo.isEmpty
         let blockWidth = max(0, columnWidth - 4)
         let blockHeight = CGFloat(durationMinutes)
 
-        return blockBody(event: event, baseColor: baseColor, isFamily: isFamily)
+        return blockBody(item: item, baseColor: baseColor, isFamily: isFamily)
             .frame(width: blockWidth, height: blockHeight, alignment: .topLeading)
             .position(
                 x: timeAxisWidth + (CGFloat(dayIndex) + 0.5) * columnWidth,
                 y: CGFloat(startMinutes) + blockHeight / 2
             )
-            .onTapGesture { onEventTap(event) }
+            .onTapGesture { handleTap(item) }
     }
 
-    private func blockBody(event: Event, baseColor: Color, isFamily: Bool) -> some View {
+    private func blockBody(item: CalendarItem, baseColor: Color, isFamily: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(event.title)
-                .font(.dmSans(11, weight: .medium))
-                .foregroundStyle(Color.brandCream)
-                .lineLimit(2)
-            Text(timeLabel(event.start))
+            HStack(spacing: 3) {
+                if item.kind == .chore {
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Color.brandCream)
+                }
+                Text(item.title)
+                    .font(.dmSans(11, weight: .medium))
+                    .foregroundStyle(Color.brandCream)
+                    .lineLimit(2)
+            }
+            Text(timeLabel(item.start))
                 .font(.dmSans(10))
                 .foregroundStyle(Color.brandCream.opacity(0.78))
         }
@@ -173,12 +182,27 @@ struct WeekView: View {
         return formatter.string(from: date).lowercased()
     }
 
-    private func blockColor(_ event: Event) -> Color {
-        if event.assignedTo.isEmpty { return Color.brandNavy }
-        if let assigneeId = event.assignedTo.first,
+    private func blockColor(_ item: CalendarItem) -> Color {
+        if item.assignedTo.isEmpty { return Color.brandNavy }
+        if let assigneeId = item.assignedTo.first,
            let member = members.first(where: { $0.id == assigneeId }) {
             return Color.member(member.color)
         }
         return Color.brandNavy
+    }
+
+    private func handleTap(_ item: CalendarItem) {
+        switch item.kind {
+        case .event:
+            if let id = item.sourceEventId,
+               let event = events.first(where: { $0.id == id }) {
+                onEventTap(event)
+            }
+        case .chore:
+            if let id = item.sourceChoreId,
+               let chore = chores.first(where: { $0.id == id }) {
+                onChoreTap(chore)
+            }
+        }
     }
 }

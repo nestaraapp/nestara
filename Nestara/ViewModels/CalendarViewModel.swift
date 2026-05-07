@@ -1,5 +1,23 @@
 import Foundation
 
+enum CalendarItemKind: Hashable {
+    case event
+    case chore
+}
+
+struct CalendarItem: Identifiable, Hashable {
+    let id: String
+    let kind: CalendarItemKind
+    let title: String
+    let start: Date
+    let end: Date
+    let isAllDay: Bool
+    let assignedTo: [String]
+    let isExternalSource: Bool
+    let sourceEventId: String?
+    let sourceChoreId: String?
+}
+
 @Observable
 final class CalendarViewModel {
     enum ViewMode: String, CaseIterable, Hashable {
@@ -102,11 +120,105 @@ final class CalendarViewModel {
         }
     }
 
+    private func passesMemberFilter(assignedTo: [String]) -> Bool {
+        guard !hiddenMembers.isEmpty else { return true }
+        if assignedTo.isEmpty { return true }
+        return assignedTo.contains { !hiddenMembers.contains($0) }
+    }
+
     // MARK: - Range slices
 
     func eventsForDay(_ events: [Event], date: Date) -> [Event] {
         let cal = calendar
         return filtered(events).filter { cal.isDate($0.start, inSameDayAs: date) }
             .sorted { $0.start < $1.start }
+    }
+
+    // MARK: - Combined items (events + chores)
+
+    func combinedItems(events: [Event], chores: [Chore], on date: Date) -> [CalendarItem] {
+        let cal = calendar
+        guard let dayInterval = cal.dateInterval(of: .day, for: date) else { return [] }
+        let eventItems = events
+            .filter { cal.isDate($0.start, inSameDayAs: date) }
+            .map { Self.itemFromEvent($0) }
+        let choreItems = expandChores(chores, in: dayInterval, calendar: cal)
+        return (eventItems + choreItems)
+            .filter { passesMemberFilter(assignedTo: $0.assignedTo) }
+            .sorted { Self.sortKey($0) < Self.sortKey($1) }
+    }
+
+    func combinedItems(events: [Event], chores: [Chore], in interval: DateInterval) -> [CalendarItem] {
+        let cal = calendar
+        let eventItems = events
+            .filter { interval.contains($0.start) }
+            .map { Self.itemFromEvent($0) }
+        let choreItems = expandChores(chores, in: interval, calendar: cal)
+        return (eventItems + choreItems)
+            .filter { passesMemberFilter(assignedTo: $0.assignedTo) }
+            .sorted { Self.sortKey($0) < Self.sortKey($1) }
+    }
+
+    private func expandChores(_ chores: [Chore],
+                              in interval: DateInterval,
+                              calendar cal: Calendar) -> [CalendarItem] {
+        var items: [CalendarItem] = []
+        for chore in chores {
+            guard chore.active,
+                  let choreId = chore.id,
+                  let rule = RecurrenceRule.parse(chore.recurrence) else { continue }
+            let anchor = chore.createdAt ?? interval.start
+            let dayStarts = rule.expandedDates(from: cal.startOfDay(for: anchor), in: interval)
+            for dayStart in dayStarts {
+                guard let due = chore.dueDate(on: dayStart, calendar: cal) else { continue }
+                guard interval.contains(due) else { continue }
+                let end = cal.date(byAdding: .minute, value: 30, to: due) ?? due
+                let dayKey = Self.dayKey(dayStart, calendar: cal)
+                items.append(
+                    CalendarItem(
+                        id: "chore_\(choreId)_\(dayKey)",
+                        kind: .chore,
+                        title: chore.title,
+                        start: due,
+                        end: end,
+                        isAllDay: false,
+                        assignedTo: [chore.assignedTo],
+                        isExternalSource: false,
+                        sourceEventId: nil,
+                        sourceChoreId: choreId
+                    )
+                )
+            }
+        }
+        return items
+    }
+
+    private static func itemFromEvent(_ event: Event) -> CalendarItem {
+        CalendarItem(
+            id: "event_\(event.id ?? UUID().uuidString)",
+            kind: .event,
+            title: event.title,
+            start: event.start,
+            end: event.end,
+            isAllDay: event.isAllDay,
+            assignedTo: event.assignedTo,
+            isExternalSource: event.source != .manual,
+            sourceEventId: event.id,
+            sourceChoreId: nil
+        )
+    }
+
+    private static func sortKey(_ item: CalendarItem) -> Date {
+        // All-day items sort to the top of the day; otherwise by start time.
+        item.isAllDay ? Date.distantPast : item.start
+    }
+
+    private static func dayKey(_ date: Date, calendar: Calendar) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
     }
 }

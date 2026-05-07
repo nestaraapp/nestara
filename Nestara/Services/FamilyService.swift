@@ -120,17 +120,24 @@ final class FamilyService {
                 color: "navy"
             )
 
-            let starterList = Self.makeStarterList(creator: uid)
-            let starterListRef = familyRef.collection("todoLists").document()
-
             let batch = firestore.batch()
             try batch.setData(from: family, forDocument: familyRef)
             try batch.setData(from: member, forDocument: memberRef)
-            try batch.setData(from: starterList, forDocument: starterListRef)
             batch.setData(["currentFamilyId": familyRef.documentID],
                           forDocument: userRef,
                           merge: true)
             try await batch.commit()
+
+            // Starter list is created after the family + member exist so the
+            // todoLists rule (which checks family membership) can resolve.
+            let starterList = Self.makeStarterList(creator: uid)
+            let starterListRef = familyRef.collection("todoLists").document()
+            do {
+                let data = try Firestore.Encoder().encode(starterList)
+                try await starterListRef.setData(data)
+            } catch {
+                // Non-critical — user can always create lists later.
+            }
 
             optimisticallyApplyCreated(
                 familyId: familyRef.documentID,

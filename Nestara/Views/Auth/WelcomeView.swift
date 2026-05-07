@@ -29,9 +29,7 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             markBadge
                 .padding(.bottom, 32)
-            Text("Nestara")
-                .font(.fraunces(42, weight: .light))
-                .foregroundStyle(Color.brandNavy)
+            Text.nestaraWordmark(size: 42)
                 .padding(.bottom, 16)
             Text("Where home life flows.")
                 .font(.fraunces(16, weight: .light).italic())

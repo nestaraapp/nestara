@@ -25,9 +25,7 @@ struct AboutView: View {
     }
 
     private var wordmark: some View {
-        Text("Nestara")
-            .font(.fraunces(48, weight: .light))
-            .foregroundStyle(Color.brandNavy)
+        Text.nestaraWordmark(size: 48)
     }
 
     private var tagline: some View {

@@ -5,6 +5,8 @@ struct DaysView: View {
     @State private var family = FamilyService.shared
     @State private var auth = AuthService.shared
     @State private var eventService = EventService.shared
+    @State private var choreService = ChoreService.shared
+    @State private var router = TabRouter.shared
 
     @State private var presentingNew = false
     @State private var detailEvent: Event?
@@ -126,20 +128,29 @@ struct DaysView: View {
     private var activeView: some View {
         switch viewModel.viewMode {
         case .month:
-            MonthView(viewModel: viewModel, events: eventService.events, members: family.members)
+            MonthView(
+                viewModel: viewModel,
+                events: eventService.events,
+                chores: choreService.chores,
+                members: family.members
+            )
         case .week:
             WeekView(
                 viewModel: viewModel,
                 events: eventService.events,
+                chores: choreService.chores,
                 members: family.members,
-                onEventTap: { event in detailEvent = event }
+                onEventTap: { event in detailEvent = event },
+                onChoreTap: { _ in router.selection = .tasks }
             )
         case .day:
             DayView(
                 viewModel: viewModel,
                 events: eventService.events,
+                chores: choreService.chores,
                 members: family.members,
-                onEventTap: { event in detailEvent = event }
+                onEventTap: { event in detailEvent = event },
+                onChoreTap: { _ in router.selection = .tasks }
             )
         }
     }

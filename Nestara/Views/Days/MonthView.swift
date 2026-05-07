@@ -3,6 +3,7 @@ import SwiftUI
 struct MonthView: View {
     @Bindable var viewModel: CalendarViewModel
     let events: [Event]
+    let chores: [Chore]
     let members: [Member]
 
     private let weekdaySymbols = ["S", "M", "T", "W", "T", "F", "S"]
@@ -41,7 +42,9 @@ struct MonthView: View {
         let cal = viewModel.calendar
         let inMonth = cal.isDate(date, equalTo: viewModel.selectedDate, toGranularity: .month)
         let isToday = cal.isDateInToday(date)
-        let dotEvents = Array(viewModel.eventsForDay(events, date: date).prefix(3))
+        let dotItems = Array(
+            viewModel.combinedItems(events: events, chores: chores, on: date).prefix(3)
+        )
 
         return Button {
             viewModel.selectedDate = date
@@ -52,7 +55,7 @@ struct MonthView: View {
                     .font(.dmSans(13, weight: .medium))
                     .foregroundStyle(inMonth ? Color.brandNavy : Color.slateSoft)
                     .padding(.top, 6)
-                dotRow(dotEvents)
+                dotRow(dotItems)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -65,11 +68,11 @@ struct MonthView: View {
         .buttonStyle(.plain)
     }
 
-    private func dotRow(_ dotEvents: [Event]) -> some View {
+    private func dotRow(_ dotItems: [CalendarItem]) -> some View {
         HStack(spacing: 3) {
-            ForEach(Array(dotEvents.enumerated()), id: \.offset) { _, event in
+            ForEach(dotItems) { item in
                 Circle()
-                    .fill(eventDotColor(event))
+                    .fill(itemDotColor(item))
                     .frame(width: 5, height: 5)
             }
         }
@@ -84,9 +87,9 @@ struct MonthView: View {
         return (0..<42).compactMap { cal.date(byAdding: .day, value: $0, to: firstWeekStart) }
     }
 
-    private func eventDotColor(_ event: Event) -> Color {
-        if event.assignedTo.isEmpty { return Color.brandNavy }
-        if let assigneeId = event.assignedTo.first,
+    private func itemDotColor(_ item: CalendarItem) -> Color {
+        if item.assignedTo.isEmpty { return Color.brandNavy }
+        if let assigneeId = item.assignedTo.first,
            let member = members.first(where: { $0.id == assigneeId }) {
             return Color.member(member.color)
         }

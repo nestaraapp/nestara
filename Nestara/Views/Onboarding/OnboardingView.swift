@@ -37,9 +37,13 @@ struct OnboardingView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Welcome to Nestara.")
+            (Text("Welcome to ")
                 .font(.fraunces(32, weight: .light))
-                .foregroundStyle(Color.brandNavy)
+                .foregroundColor(Color.brandNavy)
+             + Text.nestaraWordmark(size: 32)
+             + Text(".")
+                .font(.fraunces(32, weight: .light))
+                .foregroundColor(Color.brandNavy))
             Text("Let's set up your circle.")
                 .font(.fraunces(18, weight: .light).italic())
                 .foregroundStyle(Color.slate)
