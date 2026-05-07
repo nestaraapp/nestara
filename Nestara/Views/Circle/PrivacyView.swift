@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PrivacyView: View {
-    private static let privacyURL = URL(string: "https://nestara-app.com/privacy")
+    private static let privacyURL = URL(string: "https://nestaraapp.github.io/nestara-privacy/")
 
     var body: some View {
         ZStack {
