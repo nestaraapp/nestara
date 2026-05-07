@@ -12,6 +12,8 @@ struct ContentView: View {
     @State private var family = FamilyService.shared
     @State private var todos = TodoListService.shared
     @State private var badgeNotifications = BadgeNotificationCenter.shared
+    @State private var notifications = NotificationService.shared
+    @State private var router = TabRouter.shared
 
     private var memberIdsKey: String {
         family.members.compactMap { $0.id }.sorted().joined(separator: ",")
@@ -67,6 +69,23 @@ struct ContentView: View {
                 EventService.shared.stopListening()
                 BadgeService.shared.stopListening()
             }
+        }
+        .task(id: auth.currentUser?.id) {
+            if auth.currentUser != nil {
+                await notifications.requestPermissionIfNeeded()
+            }
+        }
+        .onChange(of: notifications.pendingDeepLink) { _, newValue in
+            guard let link = newValue else { return }
+            switch link {
+            case .tasks:
+                router.selection = .tasks
+            case .lists:
+                router.selection = .lists
+            case .recognition, .circle:
+                router.selection = .home
+            }
+            notifications.pendingDeepLink = nil
         }
         .task(id: family.currentFamily?.id.map { $0 + "|" + memberIdsKey } ?? "") {
             if let familyId = family.currentFamily?.id, !family.members.isEmpty {

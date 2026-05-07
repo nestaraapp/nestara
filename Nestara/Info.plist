@@ -15,5 +15,10 @@
 		<string>DMSans-VariableFont_opsz,wght.ttf</string>
 		<string>DMSans-Italic-VariableFont_opsz,wght.ttf</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

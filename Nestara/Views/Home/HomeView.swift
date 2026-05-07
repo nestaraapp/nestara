@@ -7,6 +7,9 @@ struct HomeView: View {
         case settings
         case activity
         case emailPrefs
+        case notificationSettings
+        case privacy
+        case about
     }
 
     @State private var viewModel = HomeViewModel()
@@ -341,12 +344,21 @@ struct HomeView: View {
         case .recognition:
             RecognitionView()
         case .settings:
-            placeholderView(title: "Settings",
-                            subtitle: "Family settings will live here.")
+            AppSettingsView(
+                onOpenNotifications: { path.append(.notificationSettings) },
+                onOpenPrivacy: { path.append(.privacy) },
+                onOpenAbout: { path.append(.about) }
+            )
         case .activity:
             ActivityFeedView()
         case .emailPrefs:
             EmailPreferencesView()
+        case .notificationSettings:
+            NotificationSettingsView()
+        case .privacy:
+            PrivacyView()
+        case .about:
+            AboutView()
         }
     }
 

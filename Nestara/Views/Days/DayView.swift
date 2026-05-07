@@ -31,7 +31,7 @@ struct DayView: View {
 
     private var emptyState: some View {
         VStack(spacing: 10) {
-            Text("Nothing scheduled.")
+            Text("Your day is clear.")
                 .font(.fraunces(20, weight: .light))
                 .foregroundStyle(Color.brandNavy)
             Text("A quiet day. Add something with the plus button.")

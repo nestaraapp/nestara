@@ -30,6 +30,7 @@ struct TasksView: View {
     @State private var toastPoints: Int?
     @State private var toastDismissTask: Task<Void, Never>?
     @State private var feedbackTrigger: Int = 0
+    @State private var completionErrorText: String?
 
     private var role: Member.Role? {
         guard let uid = auth.currentUser?.id else { return nil }
@@ -135,6 +136,19 @@ struct TasksView: View {
             message: delegateAlertMessage
         )
         .sensoryFeedback(.success, trigger: feedbackTrigger)
+        .alert(
+            "Couldn't complete that",
+            isPresented: completionErrorBinding,
+            actions: { Button("OK", role: .cancel) { completionErrorText = nil } },
+            message: { Text(completionErrorText ?? "") }
+        )
+    }
+
+    private var completionErrorBinding: Binding<Bool> {
+        Binding(
+            get: { completionErrorText != nil },
+            set: { newValue in if !newValue { completionErrorText = nil } }
+        )
     }
 
     // MARK: - Top bar / segments
@@ -322,7 +336,8 @@ struct TasksView: View {
             feedbackTrigger += 1
             showToast(points: chore.pointsAwarded(completedAt: Date()))
         } catch {
-            // Errors surface via choreService.errorMessage; quiet on the row.
+            completionErrorText = (error as? LocalizedError)?.errorDescription
+                ?? "Something didn't quite work. Try again in a moment."
         }
     }
 

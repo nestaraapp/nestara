@@ -7,14 +7,10 @@
 
 import SwiftUI
 import UIKit
-import FirebaseCore
 
 @main
 struct NestaraApp: App {
-    init() {
-        FirebaseApp.configure()
-        print(UIFont.familyNames.filter { $0.contains("Fraunces") || $0.contains("DM Sans") })
-    }
+    @UIApplicationDelegateAdaptor(NestaraAppDelegate.self) private var appDelegate
 
     var body: some Scene {
         WindowGroup {

@@ -171,14 +171,14 @@ struct ListsView: View {
 
     private var emptyTitle: String {
         switch segment {
-        case .yours: return "No personal lists yet."
+        case .yours: return "Start your first list."
         case .assigned: return "Nothing shared with you yet."
         }
     }
 
     private var emptyMessage: String {
         switch segment {
-        case .yours: return "Use the plus to add your first list."
+        case .yours: return "Tap the plus to make one."
         case .assigned: return "When someone shares a list with you, it'll show up here."
         }
     }
