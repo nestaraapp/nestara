@@ -14,19 +14,22 @@ struct TodoItemEditorSheet: View {
     @State private var todoItems = TodoItemService.shared
 
     @State private var title: String = ""
-    @State private var kind: TodoItemKind = .personal
-    @State private var assignedTo: AssignTarget = .specificMember(memberId: "")
+    @State private var typeChoice: TypeChoice = .personal
+    @State private var assignedSelection: AssignSelection = .nobody
     @State private var points: Int = 5
     @State private var photoRequired: Bool = false
     @State private var dueDate: Date = TodoItemEditorSheet.defaultDueDate()
-    @State private var hasDueDate: Bool = false
+    @State private var hasPersonalDue: Bool = false
     @State private var saving: Bool = false
     @State private var errorText: String?
+    @State private var hydrated: Bool = false
 
     @Environment(\.dismiss) private var dismiss
 
-    enum AssignTarget: Hashable {
-        case specificMember(memberId: String)
+    enum TypeChoice: Hashable { case personal, assigned }
+    enum AssignSelection: Hashable {
+        case nobody
+        case member(memberId: String)
         case upForGrabs
     }
 
@@ -41,17 +44,26 @@ struct TodoItemEditorSheet: View {
         if case .edit = mode { return true } else { return false }
     }
 
-    private var saveDisabled: Bool {
-        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
-        if isEdit { return false }
-        switch kind {
-        case .personal:
-            return false
+    private var trimmedTitle: String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var resolvedKind: TodoItemKind {
+        if typeChoice == .personal { return .personal }
+        if case .upForGrabs = assignedSelection { return .upForGrabs }
+        return .assigned
+    }
+
+    private var canSave: Bool {
+        if trimmedTitle.isEmpty { return false }
+        if isEdit { return true }
+        switch resolvedKind {
+        case .personal: return true
         case .assigned:
-            if case .specificMember(let id) = assignedTo, id.isEmpty { return true }
+            if case .member(let id) = assignedSelection, !id.isEmpty { return true }
             return false
         case .upForGrabs:
-            return points < 1
+            return points >= 1
         }
     }
 
@@ -60,20 +72,17 @@ struct TodoItemEditorSheet: View {
             ZStack {
                 Color.brandCream.ignoresSafeArea()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 22) {
                         titleField
-                        if !isEdit { typeSection }
-                        if !isEdit && kind != .personal { assignedSection }
-                        dueDateSection
-                        if let errorText {
-                            Text(errorText)
-                                .font(.dmSans(13))
-                                .foregroundStyle(Color.brandClay)
-                        }
+                        if !isEdit && isParent { typeBlock }
+                        if !isEdit && typeChoice == .assigned { assigneeBlock }
+                        dueDateBlock
+                        if resolvedKind != .personal { pointsBlock }
+                        if resolvedKind != .personal { photoToggle }
+                        if let errorText { errorView(errorText) }
                     }
                     .padding(.horizontal, 24)
-                    .padding(.top, 12)
-                    .padding(.bottom, 32)
+                    .padding(.vertical, 20)
                 }
             }
             .navigationTitle(isEdit ? "Edit item" : "New item")
@@ -81,13 +90,17 @@ struct TodoItemEditorSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { onClose() }
+                        .foregroundStyle(Color.slate)
+                        .font(.dmSans(13))
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Saving" : "Save") { Task { await save() } }
-                        .disabled(saveDisabled || saving)
+                    Button(saving ? "Saving…" : "Save") { Task { await save() } }
+                        .disabled(saving || !canSave)
+                        .foregroundStyle(canSave ? Color.brandNavy : Color.slateSoft)
+                        .font(.dmSans(13, weight: .medium))
                 }
             }
-            .task { primeForMode() }
+            .task { hydrate() }
         }
         .tint(Color.brandNavy)
     }
@@ -95,194 +108,189 @@ struct TodoItemEditorSheet: View {
     // MARK: - Sections
 
     private var titleField: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             sectionLabel("TITLE")
-            TextField("What needs doing?", text: $title)
-                .font(.dmSans(15))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.surfacePaper)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.line, lineWidth: 1)
-                )
-        }
-    }
-
-    private var typeSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionLabel("TYPE")
-            HStack(spacing: 0) {
-                typePill(.personal, label: "Personal")
-                if isParent {
-                    typePill(.assigned, label: "Assigned")
+            TextField("", text: $title,
+                      prompt: Text("Add a title").foregroundColor(.slateSoft))
+                .font(.fraunces(20, weight: .light))
+                .foregroundStyle(Color.brandNavy)
+                .padding(.bottom, 6)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Color.line).frame(height: 1)
                 }
-            }
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.surfaceCreamSoft)
-            )
-            .frame(maxWidth: .infinity)
         }
     }
 
-    private func typePill(_ value: TodoItemKind, label: String) -> some View {
-        Button {
-            kind = value
-            if value == .personal {
-                assignedTo = .specificMember(memberId: "")
+    private var typeBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("TYPE")
+            HStack(spacing: 8) {
+                typeChip(.personal, label: "Personal")
+                typeChip(.assigned, label: "Assigned")
+            }
+        }
+    }
+
+    private func typeChip(_ choice: TypeChoice, label: String) -> some View {
+        let active = typeChoice == choice
+        return Button {
+            typeChoice = choice
+            if choice == .personal {
+                assignedSelection = .nobody
                 photoRequired = false
             }
         } label: {
             Text(label)
-                .font(.dmSans(13, weight: .medium))
-                .foregroundStyle(kind == value ? Color.brandNavy : Color.slate)
-                .frame(maxWidth: .infinity, minHeight: 40)
+                .font(.dmSans(12, weight: .medium))
+                .foregroundStyle(active ? Color.brandCream : Color.brandNavy)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(kind == value ? Color.brandCream : Color.clear)
+                    Capsule().fill(active ? Color.brandNavy : Color.surfacePaper)
                 )
+                .overlay(Capsule().stroke(Color.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .padding(2)
     }
 
-    private var assignedSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private var assigneeBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
             sectionLabel("ASSIGN TO")
-            VStack(spacing: 0) {
-                ForEach(family.members.filter { $0.id != nil }, id: \.id) { member in
-                    if let mid = member.id {
-                        assignRow(label: member.displayName,
-                                  selected: matchesMember(mid),
-                                  avatar: AnyView(AvatarView(member: member, size: .small))) {
-                            assignedTo = .specificMember(memberId: mid)
-                            kind = .assigned
-                            // Photo proof default: off for individual assignments.
-                            photoRequired = false
-                        }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(family.members) { member in
+                        memberChip(member)
                     }
+                    upForGrabsChip
                 }
-                Divider().background(Color.lineSoft)
-                assignRow(label: "Up for Grabs",
-                          selected: matchesUpForGrabs(),
-                          avatar: AnyView(
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 14, weight: .regular))
-                                .foregroundStyle(Color.brandGold)
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(Color.goldPale))
-                          )) {
-                    assignedTo = .upForGrabs
-                    kind = .upForGrabs
-                    photoRequired = true
-                    if points < 1 { points = 5 }
-                }
-            }
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.surfacePaper)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.line, lineWidth: 1)
-            )
-
-            if kind == .assigned || kind == .upForGrabs {
-                pointsRow
-                photoRequiredRow
             }
         }
     }
 
-    private func matchesMember(_ id: String) -> Bool {
-        if case .specificMember(let memberId) = assignedTo { return memberId == id }
-        return false
-    }
-
-    private func matchesUpForGrabs() -> Bool {
-        if case .upForGrabs = assignedTo { return true }
-        return false
-    }
-
-    private func assignRow(label: String,
-                           selected: Bool,
-                           avatar: AnyView,
-                           action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                avatar
-                Text(label)
-                    .font(.dmSans(14, weight: .medium))
+    private func memberChip(_ member: Member) -> some View {
+        let id = member.id ?? ""
+        let active: Bool = {
+            if case .member(let mid) = assignedSelection { return mid == id }
+            return false
+        }()
+        return Button {
+            assignedSelection = .member(memberId: id)
+            // Default photo proof off for individual assignments.
+            photoRequired = false
+        } label: {
+            HStack(spacing: 6) {
+                AvatarView(member: member, size: .small)
+                Text(firstName(of: member))
+                    .font(.dmSans(12, weight: .medium))
                     .foregroundStyle(Color.brandNavy)
-                Spacer()
-                if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .semibold))
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 12)
+            .padding(.vertical, 4)
+            .background(
+                Capsule().fill(active ? Color.member(member.color).opacity(0.2) : Color.clear)
+            )
+            .overlay(
+                Capsule().stroke(active ? Color.member(member.color) : Color.line, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var upForGrabsChip: some View {
+        let active = (assignedSelection == .upForGrabs)
+        return Button {
+            assignedSelection = .upForGrabs
+            photoRequired = true
+            if points < 1 { points = 5 }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(Color.brandGold)
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(Color.goldPale))
+                Text("Up for Grabs")
+                    .font(.dmSans(12, weight: .medium))
+                    .foregroundStyle(Color.brandNavy)
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 12)
+            .padding(.vertical, 4)
+            .background(
+                Capsule().fill(active ? Color.goldPale : Color.clear)
+            )
+            .overlay(
+                Capsule().stroke(active ? Color.brandGold : Color.line, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var dueDateBlock: some View {
+        if resolvedKind == .personal {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    sectionLabel("DUE DATE (OPTIONAL)")
+                    Spacer()
+                    Toggle("", isOn: $hasPersonalDue)
+                        .labelsHidden()
+                        .tint(Color.brandSage)
+                }
+                if hasPersonalDue {
+                    DatePicker("Due date", selection: $dueDate,
+                               displayedComponents: .date)
+                        .labelsHidden()
+                        .tint(Color.brandNavy)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionLabel("DUE DATE")
+                DatePicker("Due date", selection: $dueDate,
+                           displayedComponents: .date)
+                    .labelsHidden()
+                    .tint(Color.brandNavy)
+            }
+        }
+    }
+
+    private var pointsBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("POINTS")
+            HStack(spacing: 14) {
+                let lower = (resolvedKind == .upForGrabs) ? 1 : 0
+                Stepper(value: $points, in: lower...50, step: 1) {
+                    Text("+\(points)")
+                        .font(.fraunces(22, weight: .medium))
                         .foregroundStyle(Color.brandGold)
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 
-    private var pointsRow: some View {
-        HStack {
-            sectionLabel("POINTS")
-            Spacer()
-            Stepper(value: $points,
-                    in: kind == .upForGrabs ? 1...50 : 0...50,
-                    step: 1) {
-                Text("\(points)pt")
-                    .font(.dmSans(14, weight: .medium))
+    private var photoToggle: some View {
+        Toggle(isOn: $photoRequired) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Photo proof")
+                    .font(.dmSans(13, weight: .medium))
                     .foregroundStyle(Color.brandNavy)
+                Text(resolvedKind == .upForGrabs
+                     ? "Always on for Up for Grabs."
+                     : "A quick photo confirms it's done.")
+                    .font(.dmSans(11))
+                    .foregroundStyle(Color.slate)
             }
-            .frame(maxWidth: 180)
         }
+        .tint(Color.brandSage)
+        .disabled(resolvedKind == .upForGrabs)
     }
 
-    private var photoRequiredRow: some View {
-        HStack {
-            sectionLabel("PHOTO PROOF")
-            Spacer()
-            Toggle("", isOn: $photoRequired)
-                .labelsHidden()
-                .disabled(kind == .upForGrabs)
-        }
-    }
-
-    private var dueDateSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                sectionLabel(kind == .personal ? "DUE DATE (OPTIONAL)" : "DUE DATE")
-                Spacer()
-                if kind == .personal {
-                    Toggle("", isOn: $hasDueDate)
-                        .labelsHidden()
-                }
-            }
-            if kind != .personal || hasDueDate {
-                DatePicker("Due", selection: $dueDate, displayedComponents: [.date])
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.surfacePaper)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.line, lineWidth: 1)
-                    )
-            }
-        }
+    private func errorView(_ text: String) -> some View {
+        Text(text)
+            .font(.dmSans(12))
+            .foregroundStyle(Color.brandClay)
     }
 
     private func sectionLabel(_ text: String) -> some View {
@@ -292,41 +300,50 @@ struct TodoItemEditorSheet: View {
             .foregroundStyle(Color.brandGold)
     }
 
-    // MARK: - Actions
+    private func firstName(of member: Member) -> String {
+        let trimmed = member.displayName.trimmingCharacters(in: .whitespaces)
+        return trimmed.split(separator: " ").first.map(String.init) ?? trimmed
+    }
 
-    private func primeForMode() {
+    // MARK: - Hydrate
+
+    private func hydrate() {
+        guard !hydrated else { return }
+        hydrated = true
         switch mode {
         case .create:
             title = ""
-            kind = .personal
-            assignedTo = .specificMember(memberId: "")
+            typeChoice = .personal
+            assignedSelection = .nobody
             points = 5
             photoRequired = false
+            hasPersonalDue = false
             dueDate = Self.defaultDueDate()
-            hasDueDate = false
         case .edit(let item):
             title = item.title
-            kind = item.kind
             switch item.kind {
             case .personal:
-                hasDueDate = item.dueDate != nil
+                typeChoice = .personal
+                assignedSelection = .nobody
+                hasPersonalDue = item.dueDate != nil
                 dueDate = item.dueDate ?? Self.defaultDueDate()
-                assignedTo = .specificMember(memberId: "")
             case .assigned:
-                assignedTo = .specificMember(memberId: item.assignedTo ?? "")
-                hasDueDate = true
-                dueDate = item.dueDate ?? Self.defaultDueDate()
+                typeChoice = .assigned
+                assignedSelection = .member(memberId: item.assignedTo ?? "")
                 points = item.points
                 photoRequired = item.photoRequired
-            case .upForGrabs:
-                assignedTo = .upForGrabs
-                hasDueDate = true
                 dueDate = item.dueDate ?? Self.defaultDueDate()
+            case .upForGrabs:
+                typeChoice = .assigned
+                assignedSelection = .upForGrabs
                 points = item.points
                 photoRequired = true
+                dueDate = item.dueDate ?? Self.defaultDueDate()
             }
         }
     }
+
+    // MARK: - Save
 
     private func save() async {
         saving = true
@@ -337,29 +354,28 @@ struct TodoItemEditorSheet: View {
             case .create:
                 try await create()
             case .edit(let item):
-                let due: Date? = (kind == .personal) ? (hasDueDate ? dueDate : nil) : dueDate
+                let due: Date? = (item.kind == .personal)
+                    ? (hasPersonalDue ? dueDate : nil)
+                    : dueDate
                 try await todoItems.updateTitleAndDueDate(item, title: title, dueDate: due)
             }
             onClose()
         } catch let flow as TodoItemFlowError {
             errorText = flow.errorDescription
         } catch {
-            // Surface the underlying error in dev so we can diagnose Firestore
-            // permission / encoding issues. The wording is still calm, but the
-            // detail goes through.
             errorText = "Couldn't save. \(error.localizedDescription)"
         }
     }
 
     private func create() async throws {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch kind {
+        let trimmed = trimmedTitle
+        switch resolvedKind {
         case .personal:
             try await todoItems.createPersonal(title: trimmed,
-                                               dueDate: hasDueDate ? dueDate : nil)
+                                               dueDate: hasPersonalDue ? dueDate : nil)
         case .assigned:
-            guard case .specificMember(let memberId) = assignedTo, !memberId.isEmpty else {
-                errorText = TodoItemFlowError.titleRequired.errorDescription
+            guard case .member(let memberId) = assignedSelection, !memberId.isEmpty else {
+                errorText = "Pick a member to assign this to."
                 return
             }
             try await todoItems.createAssigned(title: trimmed,
