@@ -1,7 +1,11 @@
 import Foundation
 import FirebaseFirestore
 
-struct Todo: Codable, Identifiable, Hashable {
+// LEGACY — pre-v1.1 list item model, used inside a LegacyTodoList container.
+// Read-only during the v1.1 migration window via TodoListMigrationService.
+// Scheduled for removal in v1.2.
+
+struct LegacyTodoItem: Codable, Identifiable, Hashable {
     @DocumentID var id: String?
     var title: String
     var description: String?

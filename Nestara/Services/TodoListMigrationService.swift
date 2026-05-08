@@ -67,7 +67,7 @@ final class TodoListMigrationService {
 
     private struct ListContext {
         let listId: String
-        let oldList: TodoList
+        let oldList: LegacyTodoList
         let familyId: String
         let firestore: Firestore
         var isYours: Bool { oldList.kind == .yours }
@@ -79,7 +79,7 @@ final class TodoListMigrationService {
     private func migrateList(listDoc: QueryDocumentSnapshot,
                              familyId: String,
                              firestore: Firestore) async throws {
-        guard let oldList = try? listDoc.data(as: TodoList.self) else { return }
+        guard let oldList = try? listDoc.data(as: LegacyTodoList.self) else { return }
         let context = ListContext(listId: listDoc.documentID,
                                   oldList: oldList,
                                   familyId: familyId,
@@ -90,14 +90,14 @@ final class TodoListMigrationService {
         let itemsSnap = try await itemsRef.getDocuments()
 
         for itemDoc in itemsSnap.documents {
-            guard let oldItem = try? itemDoc.data(as: Todo.self) else { continue }
+            guard let oldItem = try? itemDoc.data(as: LegacyTodoItem.self) else { continue }
             try? await migrateItem(oldItem: oldItem,
                                    itemDocId: itemDoc.documentID,
                                    context: context)
         }
     }
 
-    private func migrateItem(oldItem: Todo,
+    private func migrateItem(oldItem: LegacyTodoItem,
                              itemDocId: String,
                              context: ListContext) async throws {
         // Skip already-completed shared items: bringing them back as pending

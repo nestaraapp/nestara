@@ -292,11 +292,11 @@ Nestara/
 
 ## 7.1 Starter content on first family
 
-When `FamilyService.createFamily` succeeds, the same atomic batch also seeds one
-"Yours" `TodoList` named "Errands" (icon `list.bullet`, accent `navy`) for the
-creator. This is intentional — the Lists tab feels stranded on first run without
-at least one list to ground it. A user can rename, archive, or delete it like
-any other list.
+The Lists tab no longer uses named-list containers (rebuilt in v1.1 around a
+flat to-do model with Yours / Assigned tabs and an Up for Grabs section), so
+there is no per-family starter list to seed on `FamilyService.createFamily`.
+The empty Yours tab shows microcopy ("Nothing on your list. Add something to
+start the day.") instead.
 
 ---
 
