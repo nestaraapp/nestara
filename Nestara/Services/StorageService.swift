@@ -29,6 +29,24 @@ final class StorageService {
         return try await ref.downloadURL()
     }
 
+    func uploadTodoItemPhoto(_ image: UIImage,
+                             itemId: String) async throws -> URL {
+        guard let familyId = FamilyService.shared.currentFamily?.id else {
+            throw StorageFlowError.noFamily
+        }
+        let resized = resize(image: image, maxDim: Self.maxDimension)
+        guard let data = resized.jpegData(compressionQuality: Self.jpegQuality) else {
+            throw StorageFlowError.encoding
+        }
+        let photoId = UUID().uuidString
+        let path = "todoItemPhotos/\(familyId)/\(itemId)/\(photoId).jpg"
+        let ref = Storage.storage().reference(withPath: path)
+        let metadata = StorageMetadata()
+        metadata.contentType = "image/jpeg"
+        _ = try await ref.putDataAsync(data, metadata: metadata)
+        return try await ref.downloadURL()
+    }
+
     private func resize(image: UIImage, maxDim: CGFloat) -> UIImage {
         let size = image.size
         let largest = max(size.width, size.height)

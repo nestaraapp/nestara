@@ -54,6 +54,35 @@ final class FunctionsService {
         }
         return html
     }
+
+    func submitTodoItem(itemId: String,
+                        familyId: String,
+                        photoUrl: String?) async throws {
+        let callable = functions.httpsCallable("submitTodoItem")
+        let payload: [String: Any] = [
+            "itemId": itemId,
+            "familyId": familyId,
+            "photoUrl": photoUrl ?? NSNull()
+        ]
+        _ = try await callable.call(payload)
+    }
+
+    func approveTodoItem(itemId: String, familyId: String) async throws {
+        let callable = functions.httpsCallable("approveTodoItem")
+        _ = try await callable.call(["itemId": itemId, "familyId": familyId])
+    }
+
+    func rejectTodoItem(itemId: String,
+                        familyId: String,
+                        reason: String?) async throws {
+        let callable = functions.httpsCallable("rejectTodoItem")
+        let payload: [String: Any] = [
+            "itemId": itemId,
+            "familyId": familyId,
+            "reason": reason ?? NSNull()
+        ]
+        _ = try await callable.call(payload)
+    }
 }
 
 enum FunctionsCallError: LocalizedError {
