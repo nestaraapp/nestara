@@ -119,7 +119,8 @@ struct ProfileMenuView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Color.slateSoft)
             }
-            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -140,7 +141,8 @@ struct ProfileMenuView: View {
                     .font(.dmSans(15, weight: .medium))
             }
             .foregroundStyle(Color.brandNavy)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .contentShape(Rectangle())
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(Color.line, lineWidth: 1)
@@ -170,7 +172,8 @@ struct ProfileMenuView: View {
                         .foregroundStyle(Color.slate)
                     Spacer()
                 }
-                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(testEmailSending)
