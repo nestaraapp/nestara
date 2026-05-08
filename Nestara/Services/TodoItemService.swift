@@ -214,8 +214,16 @@ final class TodoItemService {
     private func write(_ item: TodoItem) async throws {
         let firestore = Firestore.firestore()
         let ref = firestore.collection("families/\(item.familyId)/todoItems").document()
-        let data = try Firestore.Encoder().encode(item)
-        try await ref.setData(data)
+        let raw = try Firestore.Encoder().encode(item)
+        // Firestore.Encoder writes Swift nil optionals as NSNull values, which
+        // Firestore stores as `null` and security rules count as "present"
+        // (`'field' in request.resource.data` is true even for null). The new
+        // create rule rejects any present-but-server-only field, so strip
+        // NSNull entries before writing.
+        let cleaned = raw.compactMapValues { value -> Any? in
+            value is NSNull ? nil : value
+        }
+        try await ref.setData(cleaned)
     }
 
     // MARK: - Personal lifecycle (direct writes; no points involved)

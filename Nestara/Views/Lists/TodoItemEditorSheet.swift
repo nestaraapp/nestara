@@ -344,7 +344,10 @@ struct TodoItemEditorSheet: View {
         } catch let flow as TodoItemFlowError {
             errorText = flow.errorDescription
         } catch {
-            errorText = "Something didn't quite work. Try again in a moment."
+            // Surface the underlying error in dev so we can diagnose Firestore
+            // permission / encoding issues. The wording is still calm, but the
+            // detail goes through.
+            errorText = "Couldn't save. \(error.localizedDescription)"
         }
     }
 
