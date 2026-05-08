@@ -18,12 +18,14 @@ final class FunctionsService {
 
     func awardPointsForCompletion(familyId: String,
                                   choreId: String,
-                                  photoUrl: String?) async throws -> AwardPointsResponse {
+                                  photoUrl: String?,
+                                  delegated: Bool = false) async throws -> AwardPointsResponse {
         let callable = functions.httpsCallable("awardPointsForCompletion")
         let data: [String: Any] = [
             "familyId": familyId,
             "choreId": choreId,
-            "photoUrl": photoUrl ?? NSNull()
+            "photoUrl": photoUrl ?? NSNull(),
+            "delegated": delegated
         ]
         let result = try await callable.call(data)
         guard let dict = result.data as? [String: Any] else {

@@ -149,7 +149,8 @@ final class ChoreService {
 
     // MARK: - Completions
 
-    func completeChore(_ chore: Chore, by member: Member, photo: UIImage?) async throws {
+    func completeChore(_ chore: Chore, by member: Member, photo: UIImage?,
+                       delegated: Bool = false) async throws {
         guard let familyId = FamilyService.shared.currentFamily?.id else { throw ChoreFlowError.noFamily }
         guard let choreId = chore.id, let memberId = member.id else { throw ChoreFlowError.generic }
         if chore.assignedTo != memberId && member.role != .parent {
@@ -169,7 +170,8 @@ final class ChoreService {
             response = try await FunctionsService.shared.awardPointsForCompletion(
                 familyId: familyId,
                 choreId: choreId,
-                photoUrl: photoUrl
+                photoUrl: photoUrl,
+                delegated: delegated
             )
         } catch {
             await MainActor.run { isLoading = false }

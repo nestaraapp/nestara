@@ -32,6 +32,7 @@ interface AwardPointsRequest {
     familyId: string;
     choreId: string;
     photoUrl?: string | null;
+    delegated?: boolean;
 }
 
 interface AwardPointsResponse {
@@ -47,7 +48,7 @@ export const awardPointsForCompletion = onCall<AwardPointsRequest, Promise<Award
         if (!auth) {
             throw new HttpsError("unauthenticated", "Sign in first.");
         }
-        const { familyId, choreId, photoUrl } = request.data ?? {};
+        const { familyId, choreId, photoUrl, delegated } = request.data ?? {};
         if (!familyId || !choreId) {
             throw new HttpsError("invalid-argument", "Missing familyId or choreId.");
         }
@@ -120,11 +121,15 @@ export const awardPointsForCompletion = onCall<AwardPointsRequest, Promise<Award
                     points: FieldValue.increment(awarded),
                     monthlyPoints: FieldValue.increment(awarded),
                 });
+                const isDelegate = !isAssignee && isParent && delegated === true;
+                const message = isDelegate ?
+                    `${completerName} marked ${choreTitle} complete for ${assigneeName}` :
+                    `${assigneeName} completed ${choreTitle}`;
                 tx.set(activityRef, {
                     type: "chore",
                     userId: completionAssignee,
                     refId: choreId,
-                    message: `${assigneeName} completed ${choreTitle}`,
+                    message,
                     timestamp: tsFromDate(now),
                     points: awarded,
                     photoUrl: photoUrl ?? null,

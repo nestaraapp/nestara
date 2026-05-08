@@ -328,11 +328,16 @@ struct TasksView: View {
     }
 
     @MainActor
-    private func runCompletion(chore: Chore, member: Member, photo: UIImage?, choreId: String) async {
+    private func runCompletion(chore: Chore,
+                               member: Member,
+                               photo: UIImage?,
+                               choreId: String,
+                               delegated: Bool = false) async {
         completing.insert(choreId)
         defer { completing.remove(choreId) }
         do {
-            try await choreService.completeChore(chore, by: member, photo: photo)
+            try await choreService.completeChore(chore, by: member, photo: photo,
+                                                 delegated: delegated)
             feedbackTrigger += 1
             showToast(points: chore.pointsAwarded(completedAt: Date()))
         } catch {
@@ -390,19 +395,25 @@ struct TasksView: View {
     @ViewBuilder
     private func delegateAlertActions() -> some View {
         Button("Cancel", role: .cancel) {}
-        Button("Mark complete") { Task { await delegateComplete() } }
+        // Capture the chore synchronously here. The alert binding setter
+        // nils pendingDelegateChore on dismiss, racing the Task; reading
+        // it inside the async block was the cause of the no-op confirm.
+        let chore = pendingDelegateChore
+        Button("Mark complete") {
+            guard let chore else { return }
+            Task { await delegateComplete(chore: chore) }
+        }
     }
 
     private func delegateAlertMessage() -> some View {
         Text("Recording the completion in their column.")
     }
 
-    private func delegateComplete() async {
-        guard let chore = pendingDelegateChore,
-              let myself = currentMember(),
+    private func delegateComplete(chore: Chore) async {
+        guard let myself = currentMember(),
               let choreId = chore.id else { return }
-        pendingDelegateChore = nil
-        await runCompletion(chore: chore, member: myself, photo: nil, choreId: choreId)
+        await runCompletion(chore: chore, member: myself, photo: nil,
+                            choreId: choreId, delegated: true)
     }
 
     private func assigneeName(_ chore: Chore) -> String? {
