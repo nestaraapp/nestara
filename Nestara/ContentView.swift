@@ -57,6 +57,7 @@ struct ContentView: View {
                 }
                 ShoppingService.shared.startListening(familyId: familyId)
                 ChoreService.shared.startListening(familyId: familyId)
+                await TodoListMigrationService.shared.migrateIfNeeded()
                 await RecognitionService.shared.evaluateOwnStreakOnAppOpen()
             } else {
                 ActivityService.shared.stopListening()
