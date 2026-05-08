@@ -1,0 +1,265 @@
+import SwiftUI
+import PhotosUI
+
+struct AssignedTabView: View {
+    @State private var auth = AuthService.shared
+    @State private var family = FamilyService.shared
+    @State private var todoItems = TodoItemService.shared
+
+    @State private var editingItem: TodoItem?
+    @State private var photoPickerItem: TodoItem?
+    @State private var photoPickerSelection: PhotosPickerItem?
+    @State private var submitting: Set<String> = []
+    @State private var errorText: String?
+
+    private var role: Member.Role? {
+        guard let uid = auth.currentUser?.id else { return nil }
+        return family.members.first { $0.id == uid }?.role
+    }
+
+    private var isParent: Bool { role == .parent }
+
+    private var currentUid: String? { auth.currentUser?.id }
+
+    private var assignedSlice: [TodoItem] {
+        guard let uid = currentUid else { return [] }
+        return todoItems.assigned(for: uid, isParent: isParent)
+    }
+
+    private var upForGrabsItems: [TodoItem] {
+        assignedSlice
+            .filter { $0.kind == .upForGrabs }
+            .sorted { (lhs, rhs) in
+                statusRank(lhs.status) < statusRank(rhs.status) ||
+                    (statusRank(lhs.status) == statusRank(rhs.status)
+                        && (lhs.dueDate ?? Date()) < (rhs.dueDate ?? Date()))
+            }
+    }
+
+    private var individualAssignments: [TodoItem] {
+        assignedSlice
+            .filter { $0.kind == .assigned }
+            .sorted { (lhs, rhs) in
+                statusRank(lhs.status) < statusRank(rhs.status) ||
+                    (statusRank(lhs.status) == statusRank(rhs.status)
+                        && (lhs.dueDate ?? Date()) < (rhs.dueDate ?? Date()))
+            }
+    }
+
+    private func statusRank(_ status: TodoItemStatus) -> Int {
+        switch status {
+        case .pending: return 0
+        case .submitted: return 1
+        case .approved: return 2
+        case .completed: return 3
+        case .missed: return 4
+        }
+    }
+
+    private var groupedAssignments: [(member: Member?, items: [TodoItem])] {
+        guard isParent else { return [(nil, individualAssignments)] }
+        var groups: [String: [TodoItem]] = [:]
+        for item in individualAssignments {
+            let key = item.assignedTo ?? "?"
+            groups[key, default: []].append(item)
+        }
+        return groups.map { (key, items) in
+            let member = family.members.first { $0.id == key }
+            return (member, items)
+        }
+        .sorted { ($0.member?.displayName ?? "") < ($1.member?.displayName ?? "") }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if upForGrabsItems.isEmpty && individualAssignments.isEmpty {
+                emptyState
+            } else {
+                if !upForGrabsItems.isEmpty {
+                    upForGrabsSection
+                }
+                if !individualAssignments.isEmpty {
+                    individualSection
+                }
+            }
+
+            if let errorText {
+                Text(errorText)
+                    .font(.dmSans(13))
+                    .foregroundStyle(Color.brandClay)
+            }
+        }
+        .sheet(item: $editingItem) { item in
+            TodoItemEditorSheet(mode: .edit(item)) { editingItem = nil }
+        }
+        .photosPicker(
+            isPresented: photoPickerBinding,
+            selection: $photoPickerSelection,
+            matching: .images
+        )
+        .onChange(of: photoPickerSelection) { _, newValue in
+            handlePhotoSelection(newValue)
+        }
+    }
+
+    // MARK: - Sections
+
+    private var upForGrabsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("UP FOR GRABS")
+                .font(.dmSans(11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(Color.brandGold)
+            ForEach(upForGrabsItems) { item in
+                rowFor(item)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var individualSection: some View {
+        if isParent {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(groupedAssignments, id: \.member?.id) { group in
+                    parentGroup(member: group.member, items: group.items)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(individualAssignments) { item in
+                    rowFor(item)
+                }
+            }
+        }
+    }
+
+    private func parentGroup(member: Member?, items: [TodoItem]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if let member {
+                    AvatarView(member: member, size: .small)
+                    Text(member.displayName)
+                        .font(.dmSans(13, weight: .medium))
+                        .foregroundStyle(Color.brandNavy)
+                } else {
+                    Text("Unassigned")
+                        .font(.dmSans(13, weight: .medium))
+                        .foregroundStyle(Color.slate)
+                }
+                Spacer()
+                Text("\(items.count)")
+                    .font(.dmSans(12, weight: .medium))
+                    .foregroundStyle(Color.slate)
+            }
+            ForEach(items) { item in
+                rowFor(item, recipient: member)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rowFor(_ item: TodoItem, recipient: Member? = nil) -> some View {
+        TodoItemRowView(
+            item: item,
+            recipientMember: isParent ? recipient : nil,
+            onPrimaryTap: { handlePrimaryTap(item) },
+            onCheckboxTap: { Task { await handleCheckbox(item) } }
+        )
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "tray")
+                .font(.system(size: 28, weight: .light))
+                .foregroundStyle(Color.brandGold)
+            Text(emptyTitle)
+                .font(.fraunces(20, weight: .light))
+                .foregroundStyle(Color.brandNavy)
+            Text(emptyMessage)
+                .font(.fraunces(13, weight: .light).italic())
+                .foregroundStyle(Color.slate)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 40)
+    }
+
+    private var emptyTitle: String {
+        isParent ? "No assignments yet." : "Nothing assigned right now."
+    }
+
+    private var emptyMessage: String {
+        isParent ? "Add one to get started." : "Check back a little later."
+    }
+
+    // MARK: - Tap handlers
+
+    private func handlePrimaryTap(_ item: TodoItem) {
+        switch item.kind {
+        case .personal:
+            return
+        case .assigned:
+            if isParent && item.createdBy == currentUid {
+                editingItem = item
+                return
+            }
+            // Kid view
+            if item.assignedTo == currentUid && item.status == .pending && item.photoRequired {
+                photoPickerItem = item
+            }
+        case .upForGrabs:
+            if isParent && item.createdBy == currentUid && item.status == .pending {
+                editingItem = item
+                return
+            }
+            if item.status == .pending {
+                photoPickerItem = item
+            }
+        }
+    }
+
+    private func handleCheckbox(_ item: TodoItem) async {
+        // Used only for assigned items without photo proof.
+        guard item.kind == .assigned, !item.photoRequired else { return }
+        guard item.assignedTo == currentUid, item.status == .pending else { return }
+        guard let id = item.id else { return }
+        submitting.insert(id)
+        defer { submitting.remove(id) }
+        do {
+            try await todoItems.submit(item, photo: nil)
+        } catch let flow as TodoItemFlowError {
+            errorText = flow.errorDescription
+        } catch {
+            errorText = "Something didn't quite work."
+        }
+    }
+
+    private var photoPickerBinding: Binding<Bool> {
+        Binding(
+            get: { photoPickerItem != nil },
+            set: { newValue in if !newValue { photoPickerItem = nil } }
+        )
+    }
+
+    private func handlePhotoSelection(_ selection: PhotosPickerItem?) {
+        guard let selection, let item = photoPickerItem else { return }
+        Task { await loadAndSubmit(selection: selection, item: item) }
+    }
+
+    private func loadAndSubmit(selection: PhotosPickerItem, item: TodoItem) async {
+        photoPickerSelection = nil
+        let data = try? await selection.loadTransferable(type: Data.self)
+        guard let data, let image = UIImage(data: data) else {
+            photoPickerItem = nil
+            return
+        }
+        do {
+            try await todoItems.submit(item, photo: image)
+        } catch let flow as TodoItemFlowError {
+            errorText = flow.errorDescription
+        } catch {
+            errorText = "Couldn't submit that photo."
+        }
+        photoPickerItem = nil
+    }
+}

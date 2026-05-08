@@ -1,80 +1,171 @@
 import SwiftUI
 
 struct TodoItemRowView: View {
-    let todo: Todo
-    let onToggle: () -> Void
-    let onTap: () -> Void
+    let item: TodoItem
+    let recipientMember: Member?
+    let onPrimaryTap: () -> Void
+    let onCheckboxTap: () -> Void
 
-    private var isOverdue: Bool {
-        guard let due = todo.dueDate, !todo.completed else { return false }
-        return due < Calendar.current.startOfDay(for: Date())
+    private var showCheckbox: Bool {
+        switch item.kind {
+        case .personal:
+            return true
+        case .assigned:
+            return !item.photoRequired && item.status != .missed
+        case .upForGrabs:
+            return false
+        }
+    }
+
+    private var isCompleted: Bool {
+        item.status == .completed || item.status == .approved
+    }
+
+    private var titleColor: Color {
+        isCompleted ? Color.slateSoft : Color.brandNavy
     }
 
     var body: some View {
-        Button(action: onTap) {
+        Button(action: onPrimaryTap) {
             HStack(spacing: 12) {
-                checkButton
-                Text(todo.title)
-                    .font(.dmSans(14, weight: .medium))
-                    .foregroundStyle(todo.completed ? Color.slateSoft : Color.brandNavy)
-                    .strikethrough(todo.completed, color: Color.slateSoft)
-                Spacer(minLength: 8)
-                if let due = todo.dueDate, !todo.completed {
-                    duePill(due)
+                if showCheckbox {
+                    checkButton
+                } else {
+                    statusIndicator
                 }
+
+                Text(item.title)
+                    .font(.dmSans(14, weight: .medium))
+                    .foregroundStyle(titleColor)
+                    .strikethrough(isCompleted, color: Color.slateSoft)
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 8)
+
+                if let recipientMember {
+                    AvatarView(member: recipientMember, size: .small)
+                }
+
+                if item.points > 0 {
+                    pointsPill
+                }
+
+                statusPill
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.surfacePaper)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.surfacePaper)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(Color.lineSoft, lineWidth: 1)
             )
+            .opacity(item.status == .missed ? 0.85 : 1)
         }
         .buttonStyle(.plain)
     }
 
     private var checkButton: some View {
-        Button(action: onToggle) {
+        Button(action: onCheckboxTap) {
             ZStack {
                 Circle()
-                    .fill(todo.completed ? Color.brandSage : Color.surfaceCreamSoft)
+                    .fill(isCompleted ? Color.brandSage : Color.surfaceCreamSoft)
                     .frame(width: 22, height: 22)
                 Circle()
-                    .stroke(todo.completed ? Color.brandSage : Color.line, lineWidth: 1)
+                    .stroke(isCompleted ? Color.brandSage : Color.line, lineWidth: 1)
                     .frame(width: 22, height: 22)
-                if todo.completed {
+                if isCompleted {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Color.brandCream)
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: todo.completed)
+            .animation(.easeOut(duration: 0.2), value: isCompleted)
+            .contentShape(Rectangle())
+            .frame(minWidth: 32, minHeight: 32, alignment: .leading)
         }
         .buttonStyle(.plain)
     }
 
-    private func duePill(_ date: Date) -> some View {
-        Text(formatDate(date))
-            .font(.dmSans(10, weight: .medium))
-            .foregroundStyle(isOverdue ? Color.memberTerracotta : Color.slate)
+    @ViewBuilder
+    private var statusIndicator: some View {
+        switch item.status {
+        case .pending:
+            Image(systemName: "camera")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(Color.brandNavy)
+                .frame(width: 22, height: 22)
+        case .submitted:
+            Image(systemName: "hourglass")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(Color.slate)
+                .frame(width: 22, height: 22)
+        case .approved, .completed:
+            Circle()
+                .fill(Color.brandSage)
+                .frame(width: 22, height: 22)
+                .overlay(
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.brandCream)
+                )
+        case .missed:
+            Image(systemName: "clock.badge.exclamationmark")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(Color.brandClay)
+                .frame(width: 22, height: 22)
+        }
+    }
+
+    @ViewBuilder
+    private var statusPill: some View {
+        switch item.status {
+        case .pending:
+            if let due = item.dueDate {
+                StatusPillView(style: .due(due))
+            }
+        case .submitted:
+            StatusPillView(style: .submitted)
+        case .approved:
+            StatusPillView(style: .approved)
+        case .missed:
+            StatusPillView(style: .missed)
+        case .completed:
+            EmptyView()
+        }
+    }
+
+    private var pointsPill: some View {
+        Text("\(item.points)pt")
+            .font(.dmSans(11, weight: .medium))
+            .foregroundStyle(Color.brandGold)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(
-                Capsule().fill(
-                    isOverdue ? Color.memberTerracotta.opacity(0.12) : Color.surfaceCreamSoft
-                )
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color.goldPale)
             )
     }
+}
 
-    private func formatDate(_ date: Date) -> String {
-        let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Today" }
-        if cal.isDateInTomorrow(date) { return "Tomorrow" }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMM d"
-        return formatter.string(from: date)
+#Preview {
+    VStack(spacing: 8) {
+        TodoItemRowView(item: .mockPersonal,
+                        recipientMember: nil,
+                        onPrimaryTap: {},
+                        onCheckboxTap: {})
+        TodoItemRowView(item: .mockAssigned,
+                        recipientMember: nil,
+                        onPrimaryTap: {},
+                        onCheckboxTap: {})
+        TodoItemRowView(item: .mockUpForGrabs,
+                        recipientMember: nil,
+                        onPrimaryTap: {},
+                        onCheckboxTap: {})
     }
+    .padding()
+    .background(Color.brandCream)
 }

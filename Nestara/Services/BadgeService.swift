@@ -91,10 +91,14 @@ final class BadgeService {
             return formatter.string(from: date)
         })
         snap.activeDays = dayKeys.count
-        let allTodos = TodoListService.shared.items.values.flatMap { $0 }
-        snap.firstTodoComplete = allTodos.contains {
-            $0.completed && $0.completedBy == memberId
+        let yoursDone = TodoItemService.shared.yoursItems.contains {
+            $0.completedBy == memberId && $0.status == .completed
         }
+        let sharedDone = TodoItemService.shared.sharedItems.contains {
+            $0.completedBy == memberId &&
+                ($0.status == .completed || $0.status == .approved)
+        }
+        snap.firstTodoComplete = yoursDone || sharedDone
         let shoppingMine = ShoppingService.shared.items.contains { $0.addedBy == memberId }
         let libraryMine = ShoppingService.shared.library.contains { $0.createdBy == memberId }
         snap.firstShoppingAdd = shoppingMine || libraryMine

@@ -10,17 +10,12 @@ import SwiftUI
 struct ContentView: View {
     @State private var auth = AuthService.shared
     @State private var family = FamilyService.shared
-    @State private var todos = TodoListService.shared
     @State private var badgeNotifications = BadgeNotificationCenter.shared
     @State private var notifications = NotificationService.shared
     @State private var router = TabRouter.shared
 
     private var memberIdsKey: String {
         family.members.compactMap { $0.id }.sorted().joined(separator: ",")
-    }
-
-    private var listIdsKey: String {
-        todos.lists.compactMap { $0.id }.joined(separator: ",")
     }
 
     var body: some View {
@@ -57,13 +52,15 @@ struct ContentView: View {
         .task(id: family.currentFamily?.id) {
             if let familyId = family.currentFamily?.id {
                 ActivityService.shared.startListening(familyId: familyId)
-                TodoListService.shared.startListening(familyId: familyId)
+                if let uid = auth.currentUser?.id {
+                    TodoItemService.shared.startListening(familyId: familyId, userId: uid)
+                }
                 ShoppingService.shared.startListening(familyId: familyId)
                 ChoreService.shared.startListening(familyId: familyId)
                 await RecognitionService.shared.evaluateOwnStreakOnAppOpen()
             } else {
                 ActivityService.shared.stopListening()
-                TodoListService.shared.stopListening()
+                TodoItemService.shared.stopListening()
                 ShoppingService.shared.stopListening()
                 ChoreService.shared.stopListening()
                 EventService.shared.stopListening()
@@ -93,11 +90,6 @@ struct ContentView: View {
                     familyId: familyId,
                     memberIds: family.members.compactMap { $0.id }
                 )
-            }
-        }
-        .task(id: listIdsKey) {
-            for list in todos.lists {
-                if let id = list.id { todos.startListeningItems(listId: id) }
             }
         }
     }

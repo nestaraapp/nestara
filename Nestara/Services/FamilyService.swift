@@ -128,17 +128,6 @@ final class FamilyService {
                           merge: true)
             try await batch.commit()
 
-            // Starter list is created after the family + member exist so the
-            // todoLists rule (which checks family membership) can resolve.
-            let starterList = Self.makeStarterList(creator: uid)
-            let starterListRef = familyRef.collection("todoLists").document()
-            do {
-                let data = try Firestore.Encoder().encode(starterList)
-                try await starterListRef.setData(data)
-            } catch {
-                // Non-critical — user can always create lists later.
-            }
-
             optimisticallyApplyCreated(
                 familyId: familyRef.documentID,
                 family: family,
@@ -407,21 +396,6 @@ final class FamilyService {
     }
 
     // MARK: - Optimistic state
-
-    private static func makeStarterList(creator uid: String) -> TodoList {
-        TodoList(
-            id: nil,
-            name: "Errands",
-            icon: "list.bullet",
-            accentColor: "navy",
-            kind: .yours,
-            createdBy: uid,
-            assignedTo: [],
-            sortOrder: 0,
-            createdAt: nil,
-            archived: false
-        )
-    }
 
     private func optimisticallyApplyCreated(familyId: String,
                                             family: Family,

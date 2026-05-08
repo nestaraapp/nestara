@@ -6,7 +6,7 @@ final class HomeViewModel {
     var auth = AuthService.shared
     var family = FamilyService.shared
     var chores = ChoreService.shared
-    var todos = TodoListService.shared
+    var todos = TodoItemService.shared
     var events = EventService.shared
     var activity = ActivityService.shared
     var recognition = RecognitionService.shared
@@ -56,14 +56,12 @@ final class HomeViewModel {
 
     var openItemsCount: Int {
         guard let uid = auth.currentUser?.id else { return 0 }
-        let visible = todos.listsVisible(to: uid)
-        let lists = visible.yours + visible.assigned
-        var count = 0
-        for list in lists {
-            guard let id = list.id else { continue }
-            count += (todos.items[id]?.filter { !$0.completed }.count) ?? 0
-        }
-        return count
+        let isParent = currentMember?.role == .parent
+        let yoursOpen = todos.yoursItems.filter { $0.status == .pending }.count
+        let assignedOpen = todos.assigned(for: uid, isParent: isParent)
+            .filter { $0.status == .pending }
+            .count
+        return yoursOpen + assignedOpen
     }
 
     var myMonthlyPoints: Int {
