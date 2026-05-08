@@ -10,6 +10,7 @@ struct HomeView: View {
         case notificationSettings
         case privacy
         case about
+        case approvals
     }
 
     @State private var viewModel = HomeViewModel()
@@ -55,6 +56,9 @@ struct HomeView: View {
                 topBar
                 greetingBlock
                 heroCard
+                if viewModel.pendingApprovalsCount > 0 {
+                    approvalsChip
+                }
                 statsRow
                 todaysDaysSection
                 familyFlowSection
@@ -66,19 +70,69 @@ struct HomeView: View {
         .refreshable { await viewModel.refresh() }
     }
 
+    private var approvalsChip: some View {
+        Button { path.append(.approvals) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.circle")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Color.brandGold)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Awaiting your review")
+                        .font(.dmSans(13, weight: .medium))
+                        .foregroundStyle(Color.brandNavy)
+                    Text(viewModel.pendingApprovalsCount == 1
+                         ? "1 submission"
+                         : "\(viewModel.pendingApprovalsCount) submissions")
+                        .font(.dmSans(12))
+                        .foregroundStyle(Color.slate)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.slateSoft)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.surfacePaper)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.goldPale, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Top bar
 
     private var topBar: some View {
         HStack {
             Spacer()
             Button { showProfile = true } label: {
-                if let member = viewModel.currentMember {
-                    AvatarView(member: member, size: .medium)
-                } else {
-                    AvatarView(initial: "?", color: Color.brandNavy, size: .medium)
+                ZStack(alignment: .topTrailing) {
+                    if let member = viewModel.currentMember {
+                        AvatarView(member: member, size: .medium)
+                    } else {
+                        AvatarView(initial: "?", color: Color.brandNavy, size: .medium)
+                    }
+                    if viewModel.pendingApprovalsCount > 0 {
+                        Circle()
+                            .fill(Color.brandGold)
+                            .frame(width: 10, height: 10)
+                            .overlay(Circle().stroke(Color.brandCream, lineWidth: 2))
+                            .offset(x: 2, y: -2)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(
+                viewModel.pendingApprovalsCount > 0
+                ? "Profile menu, \(viewModel.pendingApprovalsCount) submissions awaiting review"
+                : "Profile menu"
+            )
         }
     }
 
@@ -359,6 +413,8 @@ struct HomeView: View {
             PrivacyView()
         case .about:
             AboutView()
+        case .approvals:
+            ApprovalQueueView()
         }
     }
 

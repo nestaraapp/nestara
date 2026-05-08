@@ -64,6 +64,11 @@ final class HomeViewModel {
         return yoursOpen + assignedOpen
     }
 
+    var pendingApprovalsCount: Int {
+        guard currentMember?.role == .parent else { return 0 }
+        return todos.sharedItems.filter { $0.status == .submitted }.count
+    }
+
     var myMonthlyPoints: Int {
         guard let uid = auth.currentUser?.id else { return 0 }
         return recognition.points(forMember: uid, in: recognition.currentMonthInterval())
