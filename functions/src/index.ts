@@ -24,6 +24,13 @@ export {
     onMemberJoined,
 } from "./notifications";
 
+export {
+    submitTodoItem,
+    approveTodoItem,
+    rejectTodoItem,
+    expireTodoItems,
+} from "./todoItems";
+
 // region: us-central1 by default. SendGrid env vars resolved per-function.
 
 // ---------------- awardPointsForCompletion ----------------
