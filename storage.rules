@@ -16,5 +16,22 @@ service firebase.storage {
       // (chore.assignedTo or family parent).
       allow write: if isFamilyMember();
     }
+
+    match /todoItemPhotos/{familyId}/{itemId}/{file} {
+      function isFamilyMember() {
+        return request.auth != null &&
+          firestore.exists(
+            /databases/(default)/documents/families/$(familyId)/members/$(request.auth.uid)
+          );
+      }
+
+      // Photos for to-do item submissions (assigned + Up for Grabs).
+      // Read: any family member.
+      // Write: any family member; the actual submission eligibility check
+      // (assignee for assigned, anyone for upForGrabs while pending,
+      // first-wins lock) runs in submitTodoItem Cloud Function.
+      allow read: if isFamilyMember();
+      allow write: if isFamilyMember();
+    }
   }
 }

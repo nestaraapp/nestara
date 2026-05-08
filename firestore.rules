@@ -159,39 +159,75 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // ---------- /families/{id}/todoLists ----------
+      // ---------- /families/{id}/todoLists (LEGACY — read-only during migration) ----------
 
       match /todoLists/{listId} {
-        // Read: family members.
+        // Legacy: read still allowed during the v1.1 migration window so the
+        // client can copy items into the new flat collection. Writes are
+        // disabled — new content lands in /todoItems.
         allow read: if isFamilyMember(familyId);
-
-        // Create: any family member as themselves.
-        allow create: if isFamilyMember(familyId)
-          && request.resource.data.createdBy == request.auth.uid;
-
-        // Update / delete: list owner OR parent.
-        allow update, delete: if isFamilyMember(familyId) && (
-          resource.data.createdBy == request.auth.uid ||
-          isFamilyParent(familyId)
-        );
-
-        // ---------- /families/{id}/todoLists/{lid}/items ----------
+        allow write: if false;
 
         match /items/{itemId} {
-          function listData() {
-            return get(/databases/$(database)/documents/families/$(familyId)/todoLists/$(listId)).data;
-          }
-          function isOwner() {
-            return listData().createdBy == request.auth.uid;
-          }
-          function isAssignee() {
-            return listData().kind == 'assigned' &&
-              request.auth.uid in listData().assignedTo;
-          }
-          allow read, write: if isFamilyMember(familyId) && (
-            isOwner() || isAssignee() || isFamilyParent(familyId)
-          );
+          allow read: if isFamilyMember(familyId);
+          allow write: if false;
         }
+      }
+
+      // ---------- /families/{id}/todoItems (flat to-do model, v1.1+) ----------
+
+      match /todoItems/{itemId} {
+        function createIsPersonalSelf() {
+          return request.resource.data.kind == 'personal'
+            && request.resource.data.ownerId == request.auth.uid
+            && request.resource.data.createdBy == request.auth.uid;
+        }
+        function createIsAssignedOrUFGByParent() {
+          return (request.resource.data.kind == 'assigned'
+              || request.resource.data.kind == 'upForGrabs')
+            && isFamilyParent(familyId)
+            && request.resource.data.createdBy == request.auth.uid;
+        }
+        function createBlocksServerFields() {
+          // status must be 'pending' on create. completedBy/completedAt/
+          // photoUrl/approvedBy/approvedAt/rejectedReason must be absent.
+          return request.resource.data.status == 'pending'
+            && !('completedBy' in request.resource.data)
+            && !('completedAt' in request.resource.data)
+            && !('photoUrl' in request.resource.data)
+            && !('approvedBy' in request.resource.data)
+            && !('approvedAt' in request.resource.data)
+            && !('rejectedReason' in request.resource.data);
+        }
+        function isCreatorEditingTitleOrDueDate() {
+          // Title and dueDate edits only, by the original creator.
+          let diff = request.resource.data.diff(resource.data).affectedKeys();
+          return resource.data.createdBy == request.auth.uid
+            && diff.hasOnly(['title', 'dueDate']);
+        }
+        function isPersonalOwnerToggling() {
+          // Personal item owner can flip status pending <-> completed and
+          // set/clear completedBy + completedAt. No other fields touched.
+          let diff = request.resource.data.diff(resource.data).affectedKeys();
+          return resource.data.kind == 'personal'
+            && resource.data.ownerId == request.auth.uid
+            && diff.hasOnly(['status', 'completedBy', 'completedAt'])
+            && (request.resource.data.status == 'completed'
+                || request.resource.data.status == 'pending');
+        }
+
+        allow read: if isFamilyMember(familyId);
+
+        allow create: if isFamilyMember(familyId)
+          && (createIsPersonalSelf() || createIsAssignedOrUFGByParent())
+          && createBlocksServerFields();
+
+        allow update: if isFamilyMember(familyId)
+          && (isCreatorEditingTitleOrDueDate() || isPersonalOwnerToggling());
+
+        allow delete: if isFamilyMember(familyId)
+          && resource.data.createdBy == request.auth.uid
+          && (resource.data.status == 'pending' || resource.data.status == 'completed');
       }
     }
   }
