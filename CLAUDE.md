@@ -109,6 +109,7 @@ When writing new microcopy, ask: would it sit alongside these without feeling ja
 | `Color.brandCream` | `#FAF6ED` | Default app background |
 | `Color.brandGold` | `#C99A4F` | Single accent — section labels, points, "moments that matter" |
 | `Color.brandSage` | `#8FA68B` | Quiet confirmation — completed checks, success states |
+| `Color.brandClay` | `#B66256` | Quiet warning — "Missed" status pills only. Never decorative. |
 
 Supporting tints:
 

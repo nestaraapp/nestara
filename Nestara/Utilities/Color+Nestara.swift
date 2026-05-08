@@ -13,6 +13,7 @@ extension Color {
     static let brandCream = Color(hex: 0xFAF6ED)
     static let brandGold  = Color(hex: 0xC99A4F)
     static let brandSage  = Color(hex: 0x8FA68B)
+    static let brandClay  = Color(hex: 0xB66256)
 
     // Tints
     static let surfacePaper      = Color(hex: 0xFFFCF5)
