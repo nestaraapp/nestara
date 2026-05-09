@@ -6,6 +6,7 @@ struct YoursTabView: View {
     @State private var todoItems = TodoItemService.shared
 
     @State private var editingItem: TodoItem?
+    @State private var errorText: String?
 
     private var pending: [TodoItem] {
         todoItems.yoursItems
@@ -38,6 +39,11 @@ struct YoursTabView: View {
                 if !completed.isEmpty {
                     completedSection
                 }
+            }
+            if let errorText {
+                Text(errorText)
+                    .font(.dmSans(13))
+                    .foregroundStyle(Color.brandClay)
             }
         }
         .sheet(item: $editingItem) { item in
@@ -90,10 +96,22 @@ struct YoursTabView: View {
     }
 
     private func complete(_ item: TodoItem) async {
-        do { try await todoItems.markPersonalComplete(item) } catch { }
+        do {
+            try await todoItems.markPersonalComplete(item)
+        } catch let flow as TodoItemFlowError {
+            errorText = flow.errorDescription
+        } catch {
+            errorText = "Couldn't mark complete. \(error.localizedDescription)"
+        }
     }
 
     private func reopen(_ item: TodoItem) async {
-        do { try await todoItems.reopenPersonal(item) } catch { }
+        do {
+            try await todoItems.reopenPersonal(item)
+        } catch let flow as TodoItemFlowError {
+            errorText = flow.errorDescription
+        } catch {
+            errorText = "Couldn't reopen. \(error.localizedDescription)"
+        }
     }
 }

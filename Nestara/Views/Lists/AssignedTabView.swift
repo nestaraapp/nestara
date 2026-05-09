@@ -165,6 +165,21 @@ struct AssignedTabView: View {
             onPrimaryTap: { handlePrimaryTap(item) },
             onCheckboxTap: { Task { await handleCheckbox(item) } }
         )
+        .contextMenu {
+            if item.createdBy == currentUid
+                && (item.status == .pending || item.status == .completed) {
+                Button {
+                    editingItem = item
+                } label: {
+                    Label("Edit", systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    Task { await deleteItem(item) }
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+        }
     }
 
     private var emptyState: some View {
@@ -199,22 +214,29 @@ struct AssignedTabView: View {
         case .personal:
             return
         case .assigned:
-            if isParent && item.createdBy == currentUid {
-                editingItem = item
-                return
-            }
-            // Kid view
+            // Assignee submits photo when needed; checkbox handles no-photo
+            // case via onCheckboxTap. Parent who created the item edits via
+            // long-press context menu.
             if item.assignedTo == currentUid && item.status == .pending && item.photoRequired {
                 photoPickerItem = item
             }
         case .upForGrabs:
-            if isParent && item.createdBy == currentUid && item.status == .pending {
-                editingItem = item
-                return
-            }
+            // Up for Grabs is open to anyone in the family — including the
+            // parent who posted it. The context menu handles edit/delete for
+            // the creator; primary tap is always submit while pending.
             if item.status == .pending {
                 photoPickerItem = item
             }
+        }
+    }
+
+    private func deleteItem(_ item: TodoItem) async {
+        do {
+            try await todoItems.deleteItem(item)
+        } catch let flow as TodoItemFlowError {
+            errorText = flow.errorDescription
+        } catch {
+            errorText = "Couldn't delete that. \(error.localizedDescription)"
         }
     }
 

@@ -13,6 +13,7 @@ struct TasksView: View {
         case newTask
         case assignFromTemplate(String)
         case editTask(String)
+        case editTemplate(String)
     }
 
     @State private var auth = AuthService.shared
@@ -433,35 +434,63 @@ struct TasksView: View {
     @ViewBuilder
     private func destinationView(for route: Route) -> some View {
         switch route {
-        case .detail(let choreId):
-            if let chore = choreService.chores.first(where: { $0.id == choreId }) {
-                TaskDetailView(
-                    chore: chore,
-                    onEdit: {
-                        path.removeLast()
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(220))
-                            path.append(.editTask(choreId))
-                        }
-                    },
-                    onArchived: { path.removeAll() }
-                )
-            }
-        case .library:
-            TaskLibraryView(onAssign: { template in
+        case .detail(let choreId): detailDestination(choreId: choreId)
+        case .library: libraryDestination
+        case .newTask: TaskEditView(mode: .create, onSaved: { path.removeAll() })
+        case .assignFromTemplate(let templateId): assignDestination(templateId: templateId)
+        case .editTask(let choreId): editTaskDestination(choreId: choreId)
+        case .editTemplate(let templateId): editTemplateDestination(templateId: templateId)
+        }
+    }
+
+    @ViewBuilder
+    private func detailDestination(choreId: String) -> some View {
+        if let chore = choreService.chores.first(where: { $0.id == choreId }) {
+            TaskDetailView(
+                chore: chore,
+                onEdit: {
+                    path.removeLast()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(220))
+                        path.append(.editTask(choreId))
+                    }
+                },
+                onArchived: { path.removeAll() }
+            )
+        }
+    }
+
+    private var libraryDestination: some View {
+        TaskLibraryView(
+            onAssign: { template in
                 guard let id = template.id else { return }
                 path.append(.assignFromTemplate(id))
-            })
-        case .newTask:
-            TaskEditView(mode: .create, onSaved: { path.removeAll() })
-        case .assignFromTemplate(let templateId):
-            if let template = choreService.templates.first(where: { $0.id == templateId }) {
-                TaskAssignFromTemplateView(template: template, onSaved: { path.removeAll() })
+            },
+            onEdit: { template in
+                guard let id = template.id else { return }
+                path.append(.editTemplate(id))
             }
-        case .editTask(let choreId):
-            if let chore = choreService.chores.first(where: { $0.id == choreId }) {
-                TaskEditView(mode: .edit(chore), onSaved: { path.removeAll() })
-            }
+        )
+    }
+
+    @ViewBuilder
+    private func assignDestination(templateId: String) -> some View {
+        if let template = choreService.templates.first(where: { $0.id == templateId }) {
+            TaskAssignFromTemplateView(template: template, onSaved: { path.removeAll() })
+        }
+    }
+
+    @ViewBuilder
+    private func editTaskDestination(choreId: String) -> some View {
+        if let chore = choreService.chores.first(where: { $0.id == choreId }) {
+            TaskEditView(mode: .edit(chore), onSaved: { path.removeAll() })
+        }
+    }
+
+    @ViewBuilder
+    private func editTemplateDestination(templateId: String) -> some View {
+        if let template = choreService.templates.first(where: { $0.id == templateId }) {
+            TaskEditView(mode: .editTemplate(template), onSaved: { path.removeLast() })
         }
     }
 

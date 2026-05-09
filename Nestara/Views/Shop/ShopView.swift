@@ -100,7 +100,7 @@ struct ShopView: View {
 
     @ViewBuilder
     private var buyAgainStrip: some View {
-        let suggestions = topSuggestions(limit: 6)
+        let suggestions = topSuggestions(limit: 12)
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("BUY AGAIN")
@@ -108,9 +108,18 @@ struct ShopView: View {
                     .tracking(2)
                     .foregroundStyle(Color.brandGold)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(suggestions) { item in
-                            buyAgainChip(item)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(suggestions.prefix(6))) { item in
+                                buyAgainChip(item)
+                            }
+                        }
+                        if suggestions.count > 6 {
+                            HStack(spacing: 8) {
+                                ForEach(Array(suggestions.dropFirst(6))) { item in
+                                    buyAgainChip(item)
+                                }
+                            }
                         }
                     }
                 }
@@ -119,23 +128,38 @@ struct ShopView: View {
     }
 
     private func buyAgainChip(_ item: ShoppingLibraryItem) -> some View {
-        Button {
-            Task { await addFromLibrary(item) }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.uturn.left")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.brandGold)
-                Text(item.name)
-                    .font(.dmSans(12, weight: .medium))
-                    .foregroundStyle(Color.brandNavy)
+        HStack(spacing: 8) {
+            Button {
+                Task { await addFromLibrary(item) }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.uturn.left")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Color.brandGold)
+                    Text(item.name)
+                        .font(.dmSans(12, weight: .medium))
+                        .foregroundStyle(Color.brandNavy)
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Color.surfacePaper))
-            .overlay(Capsule().stroke(Color.line, lineWidth: 1))
+            .buttonStyle(.plain)
+
+            Button { Task { await forgetLibrary(item) } } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color.slate)
+                    .frame(width: 18, height: 18)
+                    .background(Circle().fill(Color.surfaceCreamSoft))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Remove \(item.name) from buy again")
         }
-        .buttonStyle(.plain)
+        .padding(.leading, 12)
+        .padding(.trailing, 6)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(Color.surfacePaper))
+        .overlay(Capsule().stroke(Color.line, lineWidth: 1))
         .contextMenu {
             Button(role: .destructive) {
                 Task { await forgetLibrary(item) }

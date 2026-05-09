@@ -4,6 +4,7 @@ struct TaskEditView: View {
     enum Mode: Equatable {
         case create
         case edit(Chore)
+        case editTemplate(ChoreTemplate)
     }
 
     enum RecurrencePreset: String, CaseIterable, Hashable {
@@ -50,7 +51,7 @@ struct TaskEditView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     titleField
                     descriptionField
-                    assigneeBlock
+                    if !isEditingTemplate { assigneeBlock }
                     recurrenceBlock
                     dueTimeBlock
                     pointsBlock
@@ -85,14 +86,27 @@ struct TaskEditView: View {
         return false
     }
 
-    private var navTitle: String { isCreating ? "New task" : "Edit task" }
+    private var isEditingTemplate: Bool {
+        if case .editTemplate = mode { return true }
+        return false
+    }
+
+    private var navTitle: String {
+        switch mode {
+        case .create: return "New task"
+        case .edit: return "Edit task"
+        case .editTemplate: return "Edit task in library"
+        }
+    }
 
     private var trimmedTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var canSave: Bool {
-        !trimmedTitle.isEmpty && !assignedTo.isEmpty && composedRRule() != nil
+        guard !trimmedTitle.isEmpty, composedRRule() != nil else { return false }
+        if isEditingTemplate { return true }
+        return !assignedTo.isEmpty
     }
 
     // MARK: - Sections
@@ -358,17 +372,25 @@ struct TaskEditView: View {
     private func hydrate() {
         guard !hydrated else { return }
         hydrated = true
-        guard case .edit(let chore) = mode else {
+        switch mode {
+        case .create:
             if assignedTo.isEmpty, let uid = auth.currentUser?.id { assignedTo = uid }
-            return
+        case .edit(let chore):
+            title = chore.title
+            description = chore.description ?? ""
+            assignedTo = chore.assignedTo
+            points = chore.points
+            photoRequired = chore.photoRequired
+            if let parsed = parseDueTime(chore.dueTime) { dueTime = parsed }
+            hydrateRecurrence(chore.recurrence)
+        case .editTemplate(let template):
+            title = template.title
+            description = template.description ?? ""
+            points = template.defaultPoints
+            photoRequired = template.defaultPhotoRequired
+            if let parsed = parseDueTime(template.defaultDueTime) { dueTime = parsed }
+            hydrateRecurrence(template.defaultRecurrence)
         }
-        title = chore.title
-        description = chore.description ?? ""
-        assignedTo = chore.assignedTo
-        points = chore.points
-        photoRequired = chore.photoRequired
-        if let parsed = parseDueTime(chore.dueTime) { dueTime = parsed }
-        hydrateRecurrence(chore.recurrence)
     }
 
     private func hydrateRecurrence(_ rrule: String) {
@@ -450,16 +472,20 @@ struct TaskEditView: View {
         }
         saving = true
         errorText = nil
-        let chore = buildChore(uid: uid, rrule: rrule)
         do {
             switch mode {
             case .create:
+                let chore = buildChore(uid: uid, rrule: rrule)
                 try await choreService.createChore(chore)
                 if saveToLibrary {
                     try? await choreService.saveAsTemplate(from: chore)
                 }
             case .edit:
+                let chore = buildChore(uid: uid, rrule: rrule)
                 try await choreService.updateChore(chore)
+            case .editTemplate(let template):
+                let updated = buildTemplate(from: template, rrule: rrule)
+                try await choreService.updateTemplate(updated)
             }
             onSaved()
             dismiss()
@@ -470,12 +496,23 @@ struct TaskEditView: View {
         saving = false
     }
 
+    private func buildTemplate(from template: ChoreTemplate, rrule: String) -> ChoreTemplate {
+        var updated = template
+        updated.title = trimmedTitle
+        updated.description = description.isEmpty ? nil : description
+        updated.defaultPoints = points
+        updated.defaultPhotoRequired = photoRequired
+        updated.defaultDueTime = dueTimeString()
+        updated.defaultRecurrence = rrule
+        return updated
+    }
+
     private func buildChore(uid: String, rrule: String) -> Chore {
         let existingId: String?
         let existingTemplateId: String?
         let existingActive: Bool
         switch mode {
-        case .create:
+        case .create, .editTemplate:
             existingId = nil
             existingTemplateId = nil
             existingActive = true

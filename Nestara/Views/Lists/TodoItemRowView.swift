@@ -26,46 +26,57 @@ struct TodoItemRowView: View {
     }
 
     var body: some View {
-        Button(action: onPrimaryTap) {
-            HStack(spacing: 12) {
-                if showCheckbox {
-                    checkButton
-                } else {
-                    statusIndicator
-                }
-
-                Text(item.title)
-                    .font(.dmSans(14, weight: .medium))
-                    .foregroundStyle(titleColor)
-                    .strikethrough(isCompleted, color: Color.slateSoft)
-                    .multilineTextAlignment(.leading)
-
-                Spacer(minLength: 8)
-
-                if let recipientMember {
-                    AvatarView(member: recipientMember, size: .small)
-                }
-
-                if item.points > 0 {
-                    pointsPill
-                }
-
-                statusPill
+        // Two side-by-side tap targets instead of nested Buttons. Nesting a
+        // Button inside another Button's label causes the outer button to
+        // swallow inner-button taps on iOS, so the checkbox would never fire.
+        HStack(spacing: 12) {
+            if showCheckbox {
+                checkButton
+            } else {
+                statusIndicator
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.surfacePaper)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.lineSoft, lineWidth: 1)
-            )
-            .opacity(item.status == .missed ? 0.85 : 1)
+
+            Button(action: onPrimaryTap) {
+                bodyContent
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.surfacePaper)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.lineSoft, lineWidth: 1)
+        )
+        .opacity(item.status == .missed ? 0.85 : 1)
+    }
+
+    private var bodyContent: some View {
+        HStack(spacing: 12) {
+            Text(item.title)
+                .font(.dmSans(14, weight: .medium))
+                .foregroundStyle(titleColor)
+                .strikethrough(isCompleted, color: Color.slateSoft)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: 8)
+
+            if let recipientMember {
+                AvatarView(member: recipientMember, size: .small)
+            }
+
+            if item.points > 0 {
+                pointsPill
+            }
+
+            statusPill
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private var checkButton: some View {
@@ -84,8 +95,8 @@ struct TodoItemRowView: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: isCompleted)
+            .frame(minWidth: 32, minHeight: 32, alignment: .center)
             .contentShape(Rectangle())
-            .frame(minWidth: 32, minHeight: 32, alignment: .leading)
         }
         .buttonStyle(.plain)
     }

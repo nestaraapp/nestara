@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TaskLibraryView: View {
     let onAssign: (ChoreTemplate) -> Void
+    let onEdit: (ChoreTemplate) -> Void
 
     @State private var family = FamilyService.shared
     @State private var auth = AuthService.shared
@@ -110,21 +111,26 @@ struct TaskLibraryView: View {
 
     private func row(_ template: ChoreTemplate) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(template.title)
-                    .font(.dmSans(14, weight: .medium))
-                    .foregroundStyle(Color.brandNavy)
-                if let desc = template.description, !desc.isEmpty {
-                    Text(desc)
-                        .font(.dmSans(11))
+            Button { onEdit(template) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(template.title)
+                        .font(.dmSans(14, weight: .medium))
+                        .foregroundStyle(Color.brandNavy)
+                    if let desc = template.description, !desc.isEmpty {
+                        Text(desc)
+                            .font(.dmSans(11))
+                            .foregroundStyle(Color.slate)
+                            .lineLimit(1)
+                    }
+                    Text(defaultsSummary(template))
+                        .font(.fraunces(11, weight: .light).italic())
                         .foregroundStyle(Color.slate)
-                        .lineLimit(1)
                 }
-                Text(defaultsSummary(template))
-                    .font(.fraunces(11, weight: .light).italic())
-                    .foregroundStyle(Color.slate)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain)
+            .disabled(!canManage)
             useButton(template)
         }
         .padding(.horizontal, 14)
@@ -136,12 +142,16 @@ struct TaskLibraryView: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(Color.lineSoft, lineWidth: 1)
         )
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+        .contextMenu {
             if canManage {
-                Button { Task { await delete(template) } } label: {
+                Button { onEdit(template) } label: {
+                    Label("Edit", systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    Task { await delete(template) }
+                } label: {
                     Label("Delete", systemImage: "trash")
                 }
-                .tint(Color.brandNavy)
             }
         }
     }
