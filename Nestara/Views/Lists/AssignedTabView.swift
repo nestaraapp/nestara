@@ -7,7 +7,11 @@ struct AssignedTabView: View {
     @State private var todoItems = TodoItemService.shared
 
     @State private var editingItem: TodoItem?
+    // photoPickerItem outlives the picker sheet on purpose. Tying it to the
+    // sheet's isPresented binding cleared it during dismissal, before the
+    // selection change arrived, so every submission was dropped in silence.
     @State private var photoPickerItem: TodoItem?
+    @State private var showingPhotoPicker = false
     @State private var photoPickerSelection: PhotosPickerItem?
     @State private var submitting: Set<String> = []
     @State private var errorText: String?
@@ -93,7 +97,7 @@ struct AssignedTabView: View {
             TodoItemEditorSheet(mode: .edit(item)) { editingItem = nil }
         }
         .photosPicker(
-            isPresented: photoPickerBinding,
+            isPresented: $showingPhotoPicker,
             selection: $photoPickerSelection,
             matching: .images
         )
@@ -218,16 +222,22 @@ struct AssignedTabView: View {
             // case via onCheckboxTap. Parent who created the item edits via
             // long-press context menu.
             if item.assignedTo == currentUid && item.status == .pending && item.photoRequired {
-                photoPickerItem = item
+                presentPhotoPicker(for: item)
             }
         case .upForGrabs:
             // Up for Grabs is open to anyone in the family — including the
             // parent who posted it. The context menu handles edit/delete for
             // the creator; primary tap is always submit while pending.
             if item.status == .pending {
-                photoPickerItem = item
+                presentPhotoPicker(for: item)
             }
         }
+    }
+
+    private func presentPhotoPicker(for item: TodoItem) {
+        photoPickerSelection = nil
+        photoPickerItem = item
+        showingPhotoPicker = true
     }
 
     private func deleteItem(_ item: TodoItem) async {
@@ -256,13 +266,6 @@ struct AssignedTabView: View {
         }
     }
 
-    private var photoPickerBinding: Binding<Bool> {
-        Binding(
-            get: { photoPickerItem != nil },
-            set: { newValue in if !newValue { photoPickerItem = nil } }
-        )
-    }
-
     private func handlePhotoSelection(_ selection: PhotosPickerItem?) {
         guard let selection, let item = photoPickerItem else { return }
         Task { await loadAndSubmit(selection: selection, item: item) }
@@ -270,8 +273,17 @@ struct AssignedTabView: View {
 
     private func loadAndSubmit(selection: PhotosPickerItem, item: TodoItem) async {
         photoPickerSelection = nil
-        let data = try? await selection.loadTransferable(type: Data.self)
+        errorText = nil
+        let data: Data?
+        do {
+            data = try await selection.loadTransferable(type: Data.self)
+        } catch {
+            errorText = "Couldn't open that photo. Try another one."
+            photoPickerItem = nil
+            return
+        }
         guard let data, let image = UIImage(data: data) else {
+            errorText = "Couldn't read that photo. Try another one."
             photoPickerItem = nil
             return
         }

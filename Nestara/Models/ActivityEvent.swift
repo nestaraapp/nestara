@@ -11,3 +11,14 @@ struct ActivityEvent: Codable, Identifiable, Hashable {
     var points: Int?
     var photoUrl: String?
 }
+
+extension ActivityEvent {
+    /// Activity types that carry points. Chores are written by
+    /// `awardPointsForCompletion`, Lists items by `submitTodoItem` and
+    /// `approveTodoItem`. Both must be counted wherever points are totalled.
+    static let pointEarningTypes: Set<String> = ["chore", "todoItem"]
+
+    var earnsPoints: Bool {
+        Self.pointEarningTypes.contains(type)
+    }
+}

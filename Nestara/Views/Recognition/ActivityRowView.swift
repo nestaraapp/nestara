@@ -48,8 +48,8 @@ struct ActivityRowView: View {
     @ViewBuilder
     private var trailing: some View {
         switch event.type {
-        case "chore":
-            choreTrailing
+        case "chore", "todoItem":
+            completionTrailing
         case "badge":
             badgeTrailing
         case "streak":
@@ -64,7 +64,7 @@ struct ActivityRowView: View {
     }
 
     @ViewBuilder
-    private var choreTrailing: some View {
+    private var completionTrailing: some View {
         if let url = event.photoUrl, !url.isEmpty {
             AsyncImage(url: URL(string: url)) { phase in
                 switch phase {

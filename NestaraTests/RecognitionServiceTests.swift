@@ -115,4 +115,21 @@ struct RecognitionServiceTests {
         )
         #expect(result == nil)
     }
+
+    // MARK: - Point-earning activity types
+
+    @Test func choreActivityEarnsPoints() {
+        let event = ActivityEvent(type: "chore", userId: "u1", message: "done", points: 5)
+        #expect(event.earnsPoints)
+    }
+
+    @Test func todoItemActivityEarnsPoints() {
+        let event = ActivityEvent(type: "todoItem", userId: "u1", message: "done", points: 5)
+        #expect(event.earnsPoints)
+    }
+
+    @Test func badgeActivityDoesNotEarnPoints() {
+        let event = ActivityEvent(type: "badge", userId: "u1", message: "earned")
+        #expect(event.earnsPoints == false)
+    }
 }

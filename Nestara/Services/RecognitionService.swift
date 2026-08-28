@@ -62,7 +62,7 @@ final class RecognitionService {
     func points(forMember memberId: String, in range: DateInterval) -> Int {
         ActivityService.shared.events
             .filter {
-                $0.userId == memberId && $0.type == "chore"
+                $0.userId == memberId && $0.earnsPoints
                     && range.contains($0.timestamp ?? .distantPast)
             }
             .compactMap(\.points)
@@ -72,7 +72,7 @@ final class RecognitionService {
     var pointsHistory: [ActivityEvent] {
         let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
         return ActivityService.shared.events.filter {
-            $0.type == "chore" && $0.points != nil
+            $0.earnsPoints && $0.points != nil
                 && ($0.timestamp ?? .distantPast) >= cutoff
         }
     }
