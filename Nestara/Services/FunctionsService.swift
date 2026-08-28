@@ -72,6 +72,38 @@ final class FunctionsService {
         _ = try await callable.call(["itemId": itemId, "familyId": familyId])
     }
 
+    enum NudgeTarget: String {
+        case chore
+        case todoItem
+    }
+
+    /// Asks the backend to send one calm reminder push. The function owns the rate limit,
+    /// so a blocked nudge comes back as `NudgeError.rateLimited`.
+    func sendNudge(familyId: String, target: NudgeTarget, itemId: String) async throws {
+        let callable = functions.httpsCallable("sendNudge")
+        let payload: [String: Any] = [
+            "familyId": familyId,
+            "kind": target.rawValue,
+            "itemId": itemId
+        ]
+        do {
+            _ = try await callable.call(payload)
+        } catch {
+            throw Self.mapNudgeError(error)
+        }
+    }
+
+    private static func mapNudgeError(_ error: Error) -> Error {
+        let nsError = error as NSError
+        guard nsError.domain == FunctionsErrorDomain else { return error }
+        switch FunctionsErrorCode(rawValue: nsError.code) {
+        case .resourceExhausted: return NudgeError.rateLimited
+        case .permissionDenied, .unauthenticated: return NudgeError.notAllowed
+        case .failedPrecondition: return NudgeError.nothingToSend
+        default: return NudgeError.generic
+        }
+    }
+
     func rejectTodoItem(itemId: String,
                         familyId: String,
                         reason: String?) async throws {
@@ -82,6 +114,26 @@ final class FunctionsService {
             "reason": reason ?? NSNull()
         ]
         _ = try await callable.call(payload)
+    }
+}
+
+enum NudgeError: LocalizedError {
+    case rateLimited
+    case notAllowed
+    case nothingToSend
+    case generic
+
+    var errorDescription: String? {
+        switch self {
+        case .rateLimited:
+            return "A reminder went out recently — let's give it a moment."
+        case .notAllowed:
+            return "Only parents can send reminders in this circle."
+        case .nothingToSend:
+            return "This one's already wrapped up."
+        case .generic:
+            return "The reminder didn't go through. Try again in a moment."
+        }
     }
 }
 

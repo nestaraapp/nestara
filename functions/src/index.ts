@@ -22,6 +22,7 @@ export {
     onBadgeEarned,
     onListItemCreated,
     onMemberJoined,
+    sendNudge,
 } from "./notifications";
 
 export {

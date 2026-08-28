@@ -32,6 +32,8 @@ struct TasksView: View {
     @State private var toastDismissTask: Task<Void, Never>?
     @State private var feedbackTrigger: Int = 0
     @State private var completionErrorText: String?
+    @State private var nudgeMessage: String?
+    @State private var nudgeDismissTask: Task<Void, Never>?
 
     private var role: Member.Role? {
         guard let uid = auth.currentUser?.id else { return nil }
@@ -98,6 +100,13 @@ struct TasksView: View {
                 if let toastPoints {
                     TaskCompletionToast(pointsAwarded: toastPoints)
                         .padding(.top, 12)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                if let nudgeMessage {
+                    QuietToast(message: nudgeMessage)
+                        .padding(.top, 12)
+                        .padding(.horizontal, 24)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
@@ -289,6 +298,50 @@ struct TasksView: View {
                 if let id = chore.id { path.append(.detail(id)) }
             }
         )
+        .contextMenu {
+            if canNudge(chore, isCompleted: isDone) {
+                Button {
+                    Task { await sendNudge(for: chore) }
+                } label: {
+                    Label("Send a gentle reminder", systemImage: "bell")
+                }
+            }
+        }
+    }
+
+    // MARK: - Gentle nudge
+
+    /// Parents only, and only for someone else's task that is still open today.
+    private func canNudge(_ chore: Chore, isCompleted: Bool) -> Bool {
+        guard let role, PermissionGate.can(.sendNudge, as: role) else { return false }
+        guard let uid = auth.currentUser?.id, chore.assignedTo != uid else { return false }
+        guard chore.id != nil, !isCompleted else { return false }
+        return chore.isDueToday()
+    }
+
+    private func sendNudge(for chore: Chore) async {
+        guard let choreId = chore.id,
+              let familyId = family.currentFamily?.id else { return }
+        do {
+            try await FunctionsService.shared.sendNudge(
+                familyId: familyId,
+                target: .chore,
+                itemId: choreId
+            )
+            showNudgeMessage("Reminder on its way.")
+        } catch {
+            showNudgeMessage(error.localizedDescription)
+        }
+    }
+
+    private func showNudgeMessage(_ message: String) {
+        nudgeDismissTask?.cancel()
+        withAnimation(.easeOut(duration: 0.25)) { nudgeMessage = message }
+        nudgeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.6))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.2)) { nudgeMessage = nil }
+        }
     }
 
     private func countsFor(_ chores: [Chore]) -> (todo: Int, done: Int) {

@@ -15,6 +15,8 @@ struct AssignedTabView: View {
     @State private var photoPickerSelection: PhotosPickerItem?
     @State private var submitting: Set<String> = []
     @State private var errorText: String?
+    @State private var noticeText: String?
+    @State private var noticeDismissTask: Task<Void, Never>?
 
     private var role: Member.Role? {
         guard let uid = auth.currentUser?.id else { return nil }
@@ -91,6 +93,12 @@ struct AssignedTabView: View {
                 Text(errorText)
                     .font(.dmSans(13))
                     .foregroundStyle(Color.brandClay)
+            }
+
+            if let noticeText {
+                Text(noticeText)
+                    .font(.dmSans(13))
+                    .foregroundStyle(Color.slate)
             }
         }
         .sheet(item: $editingItem) { item in
@@ -170,6 +178,13 @@ struct AssignedTabView: View {
             onCheckboxTap: { Task { await handleCheckbox(item) } }
         )
         .contextMenu {
+            if canNudge(item) {
+                Button {
+                    Task { await sendNudge(for: item) }
+                } label: {
+                    Label("Send a gentle reminder", systemImage: "bell")
+                }
+            }
             if item.createdBy == currentUid
                 && (item.status == .pending || item.status == .completed) {
                 Button {
@@ -183,6 +198,40 @@ struct AssignedTabView: View {
                     Label("Delete", systemImage: "trash")
                 }
             }
+        }
+    }
+
+    // MARK: - Gentle nudge
+
+    /// Parents only, and only for an open item that belongs to someone else.
+    private func canNudge(_ item: TodoItem) -> Bool {
+        guard let role, PermissionGate.can(.sendNudge, as: role) else { return false }
+        guard item.status == .pending, item.id != nil else { return false }
+        guard let assignee = item.assignedTo, assignee != currentUid else { return false }
+        return true
+    }
+
+    private func sendNudge(for item: TodoItem) async {
+        guard let itemId = item.id else { return }
+        do {
+            try await FunctionsService.shared.sendNudge(
+                familyId: item.familyId,
+                target: .todoItem,
+                itemId: itemId
+            )
+            showNotice("Reminder on its way.")
+        } catch {
+            showNotice(error.localizedDescription)
+        }
+    }
+
+    private func showNotice(_ message: String) {
+        noticeDismissTask?.cancel()
+        noticeText = message
+        noticeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.6))
+            guard !Task.isCancelled else { return }
+            noticeText = nil
         }
     }
 

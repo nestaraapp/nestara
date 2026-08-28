@@ -1,6 +1,7 @@
 import { Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/v2";
 
@@ -236,5 +237,97 @@ export const onMemberJoined = onDocumentCreated(
                 data: { type: "welcome", memberId, familyId },
             });
         }
+    },
+);
+
+// ---------------- sendNudge ----------------
+
+interface SendNudgeRequest {
+    familyId: string;
+    kind: "chore" | "todoItem";
+    itemId: string;
+}
+
+const NUDGE_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * A parent sends one calm reminder about a task or an assigned list item.
+ * Rate limited to one nudge per item per recipient per hour; the timestamp lives on
+ * the item doc and is written here so clients never need write access to it.
+ * Nudges award no points and are deliberately kept out of the activity feed.
+ */
+export const sendNudge = onCall<SendNudgeRequest, Promise<{ sent: boolean }>>(
+    { region: REGION },
+    async (request) => {
+        const auth = request.auth;
+        if (!auth) {
+            throw new HttpsError("unauthenticated", "Sign in first.");
+        }
+        const { familyId, kind, itemId } = request.data ?? ({} as SendNudgeRequest);
+        if (!familyId || !itemId || (kind !== "chore" && kind !== "todoItem")) {
+            throw new HttpsError("invalid-argument", "Missing familyId, kind or itemId.");
+        }
+
+        const db = getFirestore();
+        const memberSnap = await db.doc(`families/${familyId}/members/${auth.uid}`).get();
+        if (!memberSnap.exists) {
+            throw new HttpsError("permission-denied", "Not a member of this circle.");
+        }
+        if ((memberSnap.data() ?? {}).role !== "parent") {
+            throw new HttpsError("permission-denied", "Only parents can send reminders.");
+        }
+
+        const itemRef = kind === "chore" ?
+            db.doc(`families/${familyId}/chores/${itemId}`) :
+            db.doc(`families/${familyId}/todoItems/${itemId}`);
+        const itemSnap = await itemRef.get();
+        if (!itemSnap.exists) {
+            throw new HttpsError("not-found", "That item is no longer here.");
+        }
+        const itemData = itemSnap.data() ?? {};
+
+        const targetId = itemData.assignedTo as string | undefined;
+        if (!targetId) {
+            throw new HttpsError("failed-precondition", "Nothing to remind about.");
+        }
+        if (targetId === auth.uid) {
+            throw new HttpsError("failed-precondition", "That one is yours already.");
+        }
+        if (kind === "chore" && itemData.active === false) {
+            throw new HttpsError("failed-precondition", "That task is no longer active.");
+        }
+        if (kind === "todoItem" && itemData.status !== "pending") {
+            throw new HttpsError("failed-precondition", "That item is already wrapped up.");
+        }
+
+        const title = (itemData.title as string | undefined) ?? "Something";
+        const now = Date.now();
+
+        // The window is per item per recipient, so two parents can't double up.
+        await db.runTransaction(async (tx) => {
+            const fresh = await tx.get(itemRef);
+            const nudges = (fresh.data() ?? {}).lastNudgeAt as
+                Record<string, Timestamp> | undefined;
+            const previous = nudges?.[targetId];
+            if (previous && now - previous.toMillis() < NUDGE_WINDOW_MS) {
+                throw new HttpsError(
+                    "resource-exhausted",
+                    "A reminder went out recently.",
+                );
+            }
+            tx.set(
+                itemRef,
+                { lastNudgeAt: { [targetId]: Timestamp.fromMillis(now) } },
+                { merge: true },
+            );
+        });
+
+        await sendToMember(familyId, targetId, "choreReminders", {
+            title: "A little reminder",
+            body: `"${title}" is waiting when you're ready.`,
+            data: { type: "nudge", kind, itemId, familyId },
+        });
+
+        return { sent: true };
     },
 );
