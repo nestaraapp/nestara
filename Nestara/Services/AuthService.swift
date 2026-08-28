@@ -162,6 +162,7 @@ final class AuthService {
         do {
             try Auth.auth().signOut()
             errorMessage = nil
+            Task { @MainActor in WidgetSnapshotService.shared.clear() }
         } catch {
             let mapped = mapAuthError(error)
             errorMessage = mapped.localizedDescription

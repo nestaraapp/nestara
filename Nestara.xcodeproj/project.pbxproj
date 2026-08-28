@@ -7,12 +7,24 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0202F76DF642BCAF491DFB1B /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69397FF96F2A3687B9A29E9E /* WidgetSnapshot.swift */; };
+		0CF5309F49E957D5981DE40B /* DMSans-Italic-VariableFont_opsz,wght.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A2AD1DCFDCABF080C5C3AA12 /* DMSans-Italic-VariableFont_opsz,wght.ttf */; };
+		23940CC2C7A50EEDE0AD6517 /* NestaraWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ED9EF6746007F8E686B8DE /* NestaraWidgetBundle.swift */; };
+		28D299EC49FE58AA04848F8F /* Color+Nestara.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE82E446B6E5951C99459A9 /* Color+Nestara.swift */; };
+		2EED6462BF08C7BD435FEEBB /* Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 01E68C16D46780E7FF1F331E /* Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf */; };
+		3786FB16B1F06091D7149676 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6647D6FD9061CB2918E1599 /* Foundation.framework */; };
 		3CD9AB642FA9AFF800EE377C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3CD9AB632FA9AFF800EE377C /* GoogleService-Info.plist */; };
 		3CFB000000000000000000B1 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A1 /* FirebaseAuth */; };
 		3CFB000000000000000000B2 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A2 /* FirebaseFirestore */; };
 		3CFB000000000000000000B3 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A3 /* FirebaseStorage */; };
 		3CFB000000000000000000B4 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A4 /* FirebaseFunctions */; };
 		3CFB000000000000000000B5 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFB000000000000000000A5 /* FirebaseMessaging */; };
+		7F1AB19FBD1096088B057011 /* TodayWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C921E658FBDF00D6FB2A6BC8 /* TodayWidgetView.swift */; };
+		8420AD8A22430007F65314E8 /* NestaraWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 94E75FCA5056CABD0160640E /* NestaraWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A9BB8146C6B2535BBB52C800 /* Font+Nestara.swift in Sources */ = {isa = PBXBuildFile; fileRef = 084B82AE4A4A3BAB25DE6493 /* Font+Nestara.swift */; };
+		DA2C49765C3C6F71DD83DF20 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CF752E679C6E7FAB8DEACE /* TodayWidget.swift */; };
+		DF593E1D0BA87462C14117B5 /* DMSans-VariableFont_opsz,wght.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 634B999EE3546F4F8B920CF0 /* DMSans-VariableFont_opsz,wght.ttf */; };
+		EB2AE938D5163C6C124D38FE /* Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 05EC0B52ADC6307F91359AD9 /* Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,13 +42,48 @@
 			remoteGlobalIDString = 3CD9AB352FA9AE8700EE377C;
 			remoteInfo = Nestara;
 		};
+		F189F1A7A47CC1F3BC32E088 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3CD9AB2E2FA9AE8700EE377C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E9BC67E19C5F8D9EF606C45F;
+			remoteInfo = NestaraWidget;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		0633CB234671D9CB06C98CCF /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8420AD8A22430007F65314E8 /* NestaraWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		01E68C16D46780E7FF1F331E /* Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf"; path = "Nestara/Resources/Fonts/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf"; sourceTree = "<group>"; };
+		04CF752E679C6E7FAB8DEACE /* TodayWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
+		05EC0B52ADC6307F91359AD9 /* Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf"; path = "Nestara/Resources/Fonts/Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf"; sourceTree = "<group>"; };
+		084B82AE4A4A3BAB25DE6493 /* Font+Nestara.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "Font+Nestara.swift"; path = "Nestara/Utilities/Font+Nestara.swift"; sourceTree = "<group>"; };
 		3CD9AB362FA9AE8700EE377C /* Nestara.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nestara.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CD9AB432FA9AE8900EE377C /* NestaraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NestaraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CD9AB4D2FA9AE8900EE377C /* NestaraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NestaraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CD9AB632FA9AFF800EE377C /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		5CE82E446B6E5951C99459A9 /* Color+Nestara.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "Color+Nestara.swift"; path = "Nestara/Utilities/Color+Nestara.swift"; sourceTree = "<group>"; };
+		634B999EE3546F4F8B920CF0 /* DMSans-VariableFont_opsz,wght.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "DMSans-VariableFont_opsz,wght.ttf"; path = "Nestara/Resources/Fonts/DMSans-VariableFont_opsz,wght.ttf"; sourceTree = "<group>"; };
+		69397FF96F2A3687B9A29E9E /* WidgetSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetSnapshot.swift; path = Nestara/Shared/WidgetSnapshot.swift; sourceTree = "<group>"; };
+		8EB3466F79A5F389E8117051 /* NestaraWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = NestaraWidget.entitlements; sourceTree = "<group>"; };
+		94E75FCA5056CABD0160640E /* NestaraWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NestaraWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2AD1DCFDCABF080C5C3AA12 /* DMSans-Italic-VariableFont_opsz,wght.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "DMSans-Italic-VariableFont_opsz,wght.ttf"; path = "Nestara/Resources/Fonts/DMSans-Italic-VariableFont_opsz,wght.ttf"; sourceTree = "<group>"; };
+		A6647D6FD9061CB2918E1599 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		B1ED9EF6746007F8E686B8DE /* NestaraWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NestaraWidgetBundle.swift; sourceTree = "<group>"; };
+		C921E658FBDF00D6FB2A6BC8 /* TodayWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetView.swift; sourceTree = "<group>"; };
+		DE44AE87766058D33E9A9657 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -74,17 +121,29 @@
 		};
 		3CD9AB462FA9AE8900EE377C /* NestaraTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = NestaraTests;
 			sourceTree = "<group>";
 		};
 		3CD9AB502FA9AE8900EE377C /* NestaraUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = NestaraUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		05DCF03D30D7DE44E80F5DFD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3786FB16B1F06091D7149676 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3CD9AB332FA9AE8700EE377C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -114,6 +173,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		09492BEFDFC8087F752CE0FA /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				969DA9D9CC2B977783DDDE52 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		3CD9AB2D2FA9AE8700EE377C = {
 			isa = PBXGroup;
 			children = (
@@ -122,6 +189,10 @@
 				3CD9AB502FA9AE8900EE377C /* NestaraUITests */,
 				3CD9AB372FA9AE8700EE377C /* Products */,
 				3CD9AB632FA9AFF800EE377C /* GoogleService-Info.plist */,
+				09492BEFDFC8087F752CE0FA /* Frameworks */,
+				8F0E4405CB61858A4C13B9B7 /* NestaraWidget */,
+				D4CEF1BA5026495AA9E623E5 /* WidgetShared */,
+				C6294A30F1177AC15F9415AE /* WidgetFonts */,
 			);
 			sourceTree = "<group>";
 		};
@@ -131,8 +202,51 @@
 				3CD9AB362FA9AE8700EE377C /* Nestara.app */,
 				3CD9AB432FA9AE8900EE377C /* NestaraTests.xctest */,
 				3CD9AB4D2FA9AE8900EE377C /* NestaraUITests.xctest */,
+				94E75FCA5056CABD0160640E /* NestaraWidget.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		8F0E4405CB61858A4C13B9B7 /* NestaraWidget */ = {
+			isa = PBXGroup;
+			children = (
+				B1ED9EF6746007F8E686B8DE /* NestaraWidgetBundle.swift */,
+				04CF752E679C6E7FAB8DEACE /* TodayWidget.swift */,
+				C921E658FBDF00D6FB2A6BC8 /* TodayWidgetView.swift */,
+				DE44AE87766058D33E9A9657 /* Info.plist */,
+				8EB3466F79A5F389E8117051 /* NestaraWidget.entitlements */,
+			);
+			name = NestaraWidget;
+			path = NestaraWidget;
+			sourceTree = "<group>";
+		};
+		969DA9D9CC2B977783DDDE52 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				A6647D6FD9061CB2918E1599 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		C6294A30F1177AC15F9415AE /* WidgetFonts */ = {
+			isa = PBXGroup;
+			children = (
+				05EC0B52ADC6307F91359AD9 /* Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf */,
+				01E68C16D46780E7FF1F331E /* Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf */,
+				634B999EE3546F4F8B920CF0 /* DMSans-VariableFont_opsz,wght.ttf */,
+				A2AD1DCFDCABF080C5C3AA12 /* DMSans-Italic-VariableFont_opsz,wght.ttf */,
+			);
+			name = WidgetFonts;
+			sourceTree = "<group>";
+		};
+		D4CEF1BA5026495AA9E623E5 /* WidgetShared */ = {
+			isa = PBXGroup;
+			children = (
+				69397FF96F2A3687B9A29E9E /* WidgetSnapshot.swift */,
+				5CE82E446B6E5951C99459A9 /* Color+Nestara.swift */,
+				084B82AE4A4A3BAB25DE6493 /* Font+Nestara.swift */,
+			);
+			name = WidgetShared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -146,10 +260,12 @@
 				3CD9AB322FA9AE8700EE377C /* Sources */,
 				3CD9AB332FA9AE8700EE377C /* Frameworks */,
 				3CD9AB342FA9AE8700EE377C /* Resources */,
+				0633CB234671D9CB06C98CCF /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				99028DE636967B67EE1F8B0F /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3CD9AB382FA9AE8700EE377C /* Nestara */,
@@ -183,8 +299,6 @@
 				3CD9AB462FA9AE8900EE377C /* NestaraTests */,
 			);
 			name = NestaraTests;
-			packageProductDependencies = (
-			);
 			productName = NestaraTests;
 			productReference = 3CD9AB432FA9AE8900EE377C /* NestaraTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -206,11 +320,26 @@
 				3CD9AB502FA9AE8900EE377C /* NestaraUITests */,
 			);
 			name = NestaraUITests;
-			packageProductDependencies = (
-			);
 			productName = NestaraUITests;
 			productReference = 3CD9AB4D2FA9AE8900EE377C /* NestaraUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E9BC67E19C5F8D9EF606C45F /* NestaraWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 61ABD1BFCDFA029C0AFB8EA5 /* Build configuration list for PBXNativeTarget "NestaraWidget" */;
+			buildPhases = (
+				4A38F1D0FD122276ADAEAC90 /* Sources */,
+				05DCF03D30D7DE44E80F5DFD /* Frameworks */,
+				EF4985526EC7CFA62463EA26 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NestaraWidget;
+			productName = NestaraWidget;
+			productReference = 94E75FCA5056CABD0160640E /* NestaraWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -255,6 +384,7 @@
 				3CD9AB352FA9AE8700EE377C /* Nestara */,
 				3CD9AB422FA9AE8900EE377C /* NestaraTests */,
 				3CD9AB4C2FA9AE8900EE377C /* NestaraUITests */,
+				E9BC67E19C5F8D9EF606C45F /* NestaraWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -279,6 +409,17 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EF4985526EC7CFA62463EA26 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EB2AE938D5163C6C124D38FE /* Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf in Resources */,
+				2EED6462BF08C7BD435FEEBB /* Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf in Resources */,
+				DF593E1D0BA87462C14117B5 /* DMSans-VariableFont_opsz,wght.ttf in Resources */,
+				0CF5309F49E957D5981DE40B /* DMSans-Italic-VariableFont_opsz,wght.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -328,6 +469,19 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4A38F1D0FD122276ADAEAC90 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				23940CC2C7A50EEDE0AD6517 /* NestaraWidgetBundle.swift in Sources */,
+				DA2C49765C3C6F71DD83DF20 /* TodayWidget.swift in Sources */,
+				7F1AB19FBD1096088B057011 /* TodayWidgetView.swift in Sources */,
+				0202F76DF642BCAF491DFB1B /* WidgetSnapshot.swift in Sources */,
+				28D299EC49FE58AA04848F8F /* Color+Nestara.swift in Sources */,
+				A9BB8146C6B2535BBB52C800 /* Font+Nestara.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -340,6 +494,12 @@
 			isa = PBXTargetDependency;
 			target = 3CD9AB352FA9AE8700EE377C /* Nestara */;
 			targetProxy = 3CD9AB4E2FA9AE8900EE377C /* PBXContainerItemProxy */;
+		};
+		99028DE636967B67EE1F8B0F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = NestaraWidget;
+			target = E9BC67E19C5F8D9EF606C45F /* NestaraWidget */;
+			targetProxy = F189F1A7A47CC1F3BC32E088 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -621,6 +781,65 @@
 			};
 			name = Release;
 		};
+		C9CA63DCC62089AA99F94EAA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = NestaraWidget/NestaraWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = TSW69BY5PY;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NestaraWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Nestara;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sonicgoo.nestara.NestaraWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E6AEBFAE2DF741E399BE57D9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = NestaraWidget/NestaraWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = TSW69BY5PY;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NestaraWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Nestara;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sonicgoo.nestara.NestaraWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -656,6 +875,15 @@
 			buildConfigurations = (
 				3CD9AB5E2FA9AE8900EE377C /* Debug */,
 				3CD9AB5F2FA9AE8900EE377C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		61ABD1BFCDFA029C0AFB8EA5 /* Build configuration list for PBXNativeTarget "NestaraWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C9CA63DCC62089AA99F94EAA /* Release */,
+				E6AEBFAE2DF741E399BE57D9 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

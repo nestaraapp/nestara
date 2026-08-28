@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.widgetkit-extension</string>
+	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf</string>
+		<string>Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf</string>
+		<string>DMSans-VariableFont_opsz,wght.ttf</string>
+		<string>DMSans-Italic-VariableFont_opsz,wght.ttf</string>
+	</array>
+</dict>
+</plist>

@@ -15,6 +15,10 @@ struct NestaraApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onOpenURL { url in
+                    guard url.scheme == "nestara", url.host == "home" else { return }
+                    TabRouter.shared.selection = .home
+                }
         }
     }
 }

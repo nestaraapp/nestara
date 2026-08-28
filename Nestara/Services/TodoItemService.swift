@@ -35,6 +35,7 @@ final class TodoItemService {
                 Task { @MainActor [weak self] in
                     let docs = snap?.documents ?? []
                     self?.yoursItems = docs.compactMap { try? $0.data(as: TodoItem.self) }
+                    WidgetSnapshotService.shared.refresh()
                 }
             }
 
@@ -47,6 +48,7 @@ final class TodoItemService {
                 Task { @MainActor [weak self] in
                     let docs = snap?.documents ?? []
                     self?.sharedItems = docs.compactMap { try? $0.data(as: TodoItem.self) }
+                    WidgetSnapshotService.shared.refresh()
                 }
             }
     }

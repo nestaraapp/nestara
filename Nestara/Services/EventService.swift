@@ -34,6 +34,7 @@ final class EventService {
                     let docs = snapshot?.documents ?? []
                     self.storedEvents = docs.compactMap { try? $0.data(as: Event.self) }
                     self.events = Self.expand(stored: self.storedEvents, in: range)
+                    WidgetSnapshotService.shared.refresh()
                 }
             }
     }

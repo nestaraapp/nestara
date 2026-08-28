@@ -10,6 +10,17 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.sonicgoo.nestara</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nestara</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf</string>

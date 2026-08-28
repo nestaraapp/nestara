@@ -33,6 +33,7 @@ final class ChoreService {
                 Task { @MainActor [weak self] in
                     let docs = snap?.documents ?? []
                     self?.chores = docs.compactMap { try? $0.data(as: Chore.self) }
+                    WidgetSnapshotService.shared.refresh()
                     Task { await self?.refreshTodayCompletions() }
                 }
             }
@@ -257,7 +258,10 @@ final class ChoreService {
             let docs = snap?.documents ?? []
             collected.append(contentsOf: docs.compactMap { try? $0.data(as: ChoreCompletion.self) })
         }
-        await MainActor.run { todayCompletions = collected }
+        await MainActor.run {
+            todayCompletions = collected
+            WidgetSnapshotService.shared.refresh()
+        }
     }
 
     // MARK: - Helpers
