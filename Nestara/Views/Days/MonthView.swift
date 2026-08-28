@@ -7,6 +7,8 @@ struct MonthView: View {
     let members: [Member]
 
     private let weekdaySymbols = ["S", "M", "T", "W", "T", "F", "S"]
+    private let maxDots = 3
+    private let dotSize: CGFloat = 5
 
     var body: some View {
         VStack(spacing: 6) {
@@ -42,9 +44,7 @@ struct MonthView: View {
         let cal = viewModel.calendar
         let inMonth = cal.isDate(date, equalTo: viewModel.selectedDate, toGranularity: .month)
         let isToday = cal.isDateInToday(date)
-        let dotItems = Array(
-            viewModel.combinedItems(events: events, chores: chores, on: date).prefix(3)
-        )
+        let dayItems = viewModel.combinedItems(events: events, chores: chores, on: date)
 
         return Button {
             viewModel.selectedDate = date
@@ -55,7 +55,7 @@ struct MonthView: View {
                     .font(.dmSans(13, weight: .medium))
                     .foregroundStyle(inMonth ? Color.brandNavy : Color.slateSoft)
                     .padding(.top, 6)
-                dotRow(dotItems)
+                dotRow(dayItems)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -68,12 +68,21 @@ struct MonthView: View {
         .buttonStyle(.plain)
     }
 
-    private func dotRow(_ dotItems: [CalendarItem]) -> some View {
-        HStack(spacing: 3) {
-            ForEach(dotItems) { item in
+    /// Up to three dots: one per item, or two plus a muted overflow dot when the day is fuller.
+    private func dotRow(_ dayItems: [CalendarItem]) -> some View {
+        let overflowing = dayItems.count > maxDots
+        let shown = Array(dayItems.prefix(overflowing ? maxDots - 1 : maxDots))
+
+        return HStack(spacing: 3) {
+            ForEach(shown) { item in
                 Circle()
                     .fill(itemDotColor(item))
-                    .frame(width: 5, height: 5)
+                    .frame(width: dotSize, height: dotSize)
+            }
+            if overflowing {
+                Circle()
+                    .fill(Color.slateSoft)
+                    .frame(width: dotSize, height: dotSize)
             }
         }
         .frame(height: 6)
