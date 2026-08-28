@@ -2,8 +2,11 @@ import SwiftUI
 
 struct EventEditView: View {
     enum Mode: Equatable {
-        case create(start: Date)
+        case create(start: Date, title: String)
         case edit(Event)
+
+        /// Most callers open an empty event; quick add pre-fills the title it parsed.
+        static func create(start: Date) -> Mode { .create(start: start, title: "") }
     }
 
     enum RecurrenceMode: String, CaseIterable, Hashable {
@@ -354,9 +357,10 @@ struct EventEditView: View {
         guard !hydrated else { return }
         hydrated = true
         switch mode {
-        case .create(let initial):
+        case .create(let initial, let initialTitle):
             start = initial
             end = initial.addingTimeInterval(3600)
+            title = initialTitle
         case .edit(let event):
             title = event.title
             description = event.description ?? ""

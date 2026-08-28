@@ -1,6 +1,13 @@
 import SwiftUI
 
 struct HomeView: View {
+    /// A parsed quick-add line on its way to the event editor for final review.
+    struct EventDraft: Identifiable {
+        let id = UUID()
+        let title: String
+        let start: Date
+    }
+
     enum Route: Hashable {
         case circle
         case recognition
@@ -22,6 +29,9 @@ struct HomeView: View {
     @State private var showProfile = false
     @State private var showQuickAdd = false
     @State private var showCreateEvent = false
+    @State private var draftEvent: EventDraft?
+    @State private var quickAddNotice: String?
+    @State private var quickAddNoticeTask: Task<Void, Never>?
 
     private var canAddTasks: Bool {
         guard let role = viewModel.currentMember?.role else { return false }
@@ -36,6 +46,12 @@ struct HomeView: View {
                 fab
                     .padding(.trailing, 22)
                     .padding(.bottom, 22)
+                if let quickAddNotice {
+                    QuietToast(message: quickAddNotice)
+                        .padding(.bottom, 96)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
             .navigationDestination(for: Route.self, destination: destinationView)
         }
@@ -45,6 +61,9 @@ struct HomeView: View {
         .sheet(isPresented: $showQuickAdd) { quickAddSheet }
         .sheet(isPresented: $showCreateEvent) {
             EventEditView(mode: .create(start: Date()))
+        }
+        .sheet(item: $draftEvent) { draft in
+            EventEditView(mode: .create(start: draft.start, title: draft.title))
         }
     }
 
@@ -374,10 +393,61 @@ struct HomeView: View {
                     tabRouter.selection = .shop
                     tabRouter.focusShopInput = true
                 }
+            },
+            onDraftEvent: { title, start in
+                dismissQuickAddThen {
+                    draftEvent = EventDraft(title: title, start: start)
+                }
+            },
+            onAddToLists: { title in
+                dismissQuickAddThen {
+                    Task { await addToLists(title) }
+                }
+            },
+            onAddToShop: { title in
+                dismissQuickAddThen {
+                    Task { await addToShop(title) }
+                }
+            },
+            onDraftTask: { _ in
+                dismissQuickAddThen {
+                    tabRouter.selection = .tasks
+                    tabRouter.openTasksChooser = true
+                }
             }
         )
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
+    }
+
+    // MARK: - Quick add routing
+
+    private func addToLists(_ title: String) async {
+        do {
+            try await TodoItemService.shared.createPersonal(title: title, dueDate: nil)
+            showQuickAddNotice("Added to your list.")
+        } catch {
+            showQuickAddNotice(error.localizedDescription)
+        }
+    }
+
+    private func addToShop(_ title: String) async {
+        do {
+            try await ShoppingService.shared.addItem(title)
+            showQuickAddNotice("Added to Shop.")
+        } catch {
+            showQuickAddNotice(error.localizedDescription)
+        }
+    }
+
+    private func showQuickAddNotice(_ message: String) {
+        quickAddNoticeTask?.cancel()
+        withAnimation(.easeOut(duration: 0.25)) { quickAddNotice = message }
+        quickAddNoticeTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.4))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.2)) { quickAddNotice = nil }
+        }
     }
 
     private func dismissQuickAddThen(_ action: @escaping () -> Void) {
